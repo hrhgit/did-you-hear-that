@@ -16,13 +16,18 @@ import {
 } from "../../copy/result-page-copy";
 import {
   balanceOffsetLine,
+  balanceShortLabel,
   delayLine,
+  delayShortLabel,
   headphoneTraitsCopy,
   quietCutLine,
 } from "../../copy/headphone-traits-copy";
 import { roomNames } from "../../copy/room-copy";
 import { chaseScoreOf } from "../../session/chase-score";
-import { headphoneTraitsOf } from "../../session/headphone-traits";
+import {
+  headphoneTraitsOf,
+  type HeadphoneTraits,
+} from "../../session/headphone-traits";
 import {
   resultFocus,
   type FocusPointKind,
@@ -41,9 +46,8 @@ import type {
   VisitToSave,
 } from "../../session/result-page-types";
 import { drawCreature } from "../room/creature-art";
-import { resultCurveCopy } from "../../copy/result-curve-copy";
 import { resultCurve } from "../../session/result-curve";
-import { drawResultCurve } from "./draw-result-curve";
+import { drawResultCurve, type CurveTraits } from "./draw-result-curve";
 import { savePictureAsImage } from "./save-picture";
 import { repeatComparisonBlock } from "./show-repeat-comparison";
 
@@ -173,26 +177,24 @@ export function createResultView(options: ResultViewOptions): ResultView {
     scoreRooms,
   ]);
 
-  // What the visit says about the headphones at this volume (headphone-traits R6): one row for
-  // each trait the visit could tell, its reason in small text.
+  // What the visit says about the headphones at this volume (headphone-traits R6). The chart
+  // draws it since 2026-11-26; these rows read it out in full, with its reasons, and are not shown.
   const traitRows = make("dl", "result-traits-rows");
-  const traits = make("section", "result-traits", [
+  const traits = make("section", "result-traits result-spoken", [
     make("h2", "result-traits-heading", [headphoneTraitsCopy.heading]),
     traitRows,
   ]);
 
   // The picture (result-curve design.md "Redesign, 2026-11-25"): the yard at night, each
-  // pitch's creature on the grass and both ears' levels in the sky above it, its key drawn in;
-  // one small note, and the control that saves it as an image.
+  // pitch's creature on the grass and both ears' levels in the sky above it, its key and the
+  // headphone traits drawn in; and the control that saves it as an image.
   const drawing = make("div", "result-curve-chart");
   drawing.setAttribute("role", "img");
+  traits.id = "result-traits";
   const savePictureButton = button(resultPageCopy.savePictureButton);
   const pictureStatus = status();
   const figure = make("figure", "result-figure result-curve", [
     make("div", "result-curve-frame", [drawing]),
-    make("figcaption", "result-curve-foot", [
-      make("p", "result-curve-note", [resultCurveCopy.shapeNote]),
-    ]),
     make("div", "result-figure-controls", [savePictureButton, pictureStatus]),
   ]);
 
@@ -204,11 +206,12 @@ export function createResultView(options: ResultViewOptions): ResultView {
   // Each floor in words, from the top of the house down, as the picture shows them.
   const floorList = make("ol", "result-floors");
   floorList.id = "result-floors";
-  drawing.setAttribute("aria-describedby", floorList.id);
-  // The Floor_Line once, under the list, when every floor has the same one.
+  drawing.setAttribute("aria-describedby", `${floorList.id} ${traits.id}`);
+  // The Floor_Line once, under the list, when every floor has the same one. Read out only: the
+  // chart's key names the mark it explains.
   const sharedFloorLine = make(
     "p",
-    "visit-quiet result-floor-line result-floors-line",
+    "visit-quiet result-floor-line result-floors-line result-spoken",
   );
   sharedFloorLine.hidden = true;
   const comparisonLine = make("p", "result-comparison visit-quiet");
@@ -432,6 +435,23 @@ export function createResultView(options: ResultViewOptions): ResultView {
       return;
     }
     const still = view.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (item.dataset.shown !== "true") {
+      // Its words are only read out: the chart shows the floor, with its moonbeam for a moment.
+      figure.scrollIntoView({
+        block: "center",
+        behavior: still ? "auto" : "smooth",
+      });
+      item.focus({ preventScroll: true });
+      pickFloor(roomId);
+      if (calledTimer !== null) {
+        view.clearTimeout(calledTimer);
+      }
+      calledTimer = view.setTimeout(() => {
+        pickFloor(null);
+        calledTimer = null;
+      }, calledGlowMs);
+      return;
+    }
     item.scrollIntoView({
       block: "center",
       behavior: still ? "auto" : "smooth",
@@ -514,6 +534,13 @@ export function createResultView(options: ResultViewOptions): ResultView {
         ]),
       );
     }
+    // The chart shows each floor's levels, so a floor's words are shown only when they offer
+    // something the chart cannot: the swapped repeat, or its outcome. The rest are read out.
+    const shown = offer !== null || floor.repeat !== null;
+    item.dataset.shown = String(shown);
+    if (!shown) {
+      item.classList.add("result-spoken");
+    }
     if (floor.repeat !== null) {
       // The floor was visited again with the headphones swapped: both runs, side by side.
       item.append(
@@ -584,6 +611,24 @@ export function createResultView(options: ResultViewOptions): ResultView {
     );
   };
 
+  /** The headphone traits as the chart draws them. */
+  const curveTraitsOf = (found: HeadphoneTraits | null): CurveTraits => {
+    const rows: { label: string; value: string }[] = [];
+    if (found?.delay) {
+      rows.push({
+        label: headphoneTraitsCopy.delayLabel,
+        value: delayShortLabel(found.delay.roundedMs),
+      });
+    }
+    if (found?.balance) {
+      rows.push({
+        label: headphoneTraitsCopy.balanceLabel,
+        value: balanceShortLabel(found.balance),
+      });
+    }
+    return { rows, quietCutDb: found?.quietCut?.levelDb ?? null };
+  };
+
   /** Draws the picture and the line about the earlier visit. Called on every change of the name. */
   const drawPicture = (list: SavedVisitList, entering: boolean): void => {
     const picture = pictureNow(list);
@@ -593,16 +638,25 @@ export function createResultView(options: ResultViewOptions): ResultView {
       drawnKey = null;
       return;
     }
-    const curve = resultCurve(picture);
+    const shownLog = shownSaved?.visitLog ?? live?.visitLog ?? null;
+    const traitsNow = curveTraitsOf(
+      shownLog === null ? null : headphoneTraitsOf(shownLog),
+    );
+    const curve = resultCurve(
+      picture,
+      traitsNow.quietCutDb === null ? [] : [traitsNow.quietCutDb],
+    );
     const standingOut = new Map(
       focusOf(picture)?.points.map(
         (point) => [point.roomId, point.kind] as const,
       ) ?? [],
     );
-    const key = JSON.stringify([curve, [...standingOut]]);
+    const key = JSON.stringify([curve, [...standingOut], traitsNow]);
     if (entering || key !== drawnKey) {
       drawnKey = key;
-      drawing.replaceChildren(drawResultCurve(doc, curve, { standingOut }));
+      drawing.replaceChildren(
+        drawResultCurve(doc, curve, { standingOut, traits: traitsNow }),
+      );
     }
     const typedSomething = shownSaved === null && nameInput.value.trim() !== "";
     setLine(

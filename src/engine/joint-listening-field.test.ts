@@ -1,0 +1,131 @@
+import { describe, it, expect } from "vitest";
+import { hearingMethodConfig } from "../config/hearing-method-config";
+import { createJointListeningField } from "./joint-listening-field";
+import { createJointEarSearch } from "./joint-ear-search";
+
+const pitches = [500, 1000, 2000, 4000, 8000];
+const fieldOf = () => createJointListeningField(pitches);
+
+describe("joint listening", () => {
+  it("a response at 500 Hz moves all ten ranges, with room for a local difference", () => {
+    const field = fieldOf();
+    const near = field.index(500, "right");
+    const far = field.index(8000, "right");
+    const before = field.distribution(far);
+    field.observe(field.index(500, "left"), -32, "clear");
+    for (const hz of pitches)
+      for (const side of ["left", "right"] as const) {
+        const after = field.distribution(field.index(hz, side));
+        expect(after.centreDb).toBeLessThan(before.centreDb);
+        expect(after.sd).toBeLessThan(before.sd);
+      }
+    expect(field.distribution(near).centreDb).toBeLessThan(
+      field.distribution(far).centreDb,
+    );
+    const revision = field.revision();
+    const scan = () =>
+      pitches.map((hz) => field.gain(field.index(hz, "left"), -25));
+    expect(scan()).toEqual(scan());
+    expect(field.revision()).toBe(revision);
+  });
+
+  it("accounts separately for a wrong direction, a timeout and a tendency to guess one side", () => {
+    function after(answer: "wrong" | "missed", guesses: boolean) {
+      const field = fieldOf();
+      for (let n = 0; n < 5; n++) field.silence(guesses ? "right" : "none");
+      const index = field.index(500, "left");
+      field.observe(index, -25, answer);
+      return field.distribution(index).centreDb;
+    }
+    expect(after("wrong", false)).toBeLessThan(after("missed", false));
+    expect(after("wrong", true)).not.toBeCloseTo(after("wrong", false));
+  });
+
+  it("asks for its own second floor catch after other positions have already caught the floor", () => {
+    const field = fieldOf();
+    for (const hz of pitches.slice(0, 4))
+      field.observe(field.index(hz, "left"), -40, "clear");
+    const ear = createJointEarSearch(
+      "right",
+      { ...hearingMethodConfig, floorDb: -40 },
+      field,
+      8000,
+    );
+    while (ear.offer().levelDb > -40) {
+      ear.record("caught", "perfect");
+    }
+    ear.record("caught", "perfect");
+    expect(ear.ending()).toBeUndefined();
+    expect(ear.offer().levelDb).toBe(-40);
+    ear.record("wrongSide");
+    expect(ear.offer().levelDb).toBe(-40);
+    ear.record("caught", "good");
+    expect(ear.ending()?.kind).toBe("betterThanFloor");
+  });
+
+  it("reopens the bracket after an isolated quiet catch fails two direct rechecks", () => {
+    const ear = createJointEarSearch(
+      "left",
+      { ...hearingMethodConfig, floorDb: -40 },
+      fieldOf(),
+      500,
+    );
+    for (const [db, outcome] of [
+      [-22, "caught"],
+      [-34, "caught"],
+      [-36, "missed"],
+      [-35, "missed"],
+      [-34, "missed"],
+      [-34, "wrongSide"],
+    ] as const) {
+      ear.recordAt(db, outcome, "perfect");
+    }
+    expect(ear.offer().levelDb).toBeGreaterThan(-34);
+    expect(ear.presentations().map((t) => t.direction)).toEqual([
+      "first",
+      "descending",
+      "descending",
+      "ascending",
+      "ascending",
+      "repeat",
+    ]);
+  });
+
+  it("checks a louder sound locally after repeated late floor catches", () => {
+    for (const timelyAtCap of [true, false]) {
+      const field = fieldOf();
+      field.observe(field.index(8000, "right"), -10, "missed");
+      const ear = createJointEarSearch(
+        "left",
+        { ...hearingMethodConfig, floorDb: -40, capRelativeToAnchorDb: -30 },
+        field,
+        500,
+      );
+      ear.recordAt(-40, "caught", "good");
+      ear.recordAt(-40, "caught", "good");
+      expect(ear.next().levelDb).toBe(-35);
+      ear.record("caught", "good");
+      expect(ear.next().levelDb).toBe(-30);
+      ear.record("caught", timelyAtCap ? "perfect" : "good");
+      const ending = ear.ending();
+      if (timelyAtCap) {
+        expect(ending?.kind).toBe("found");
+        if (ending?.kind === "found") {
+          expect(ending.thresholdDb).toBeGreaterThanOrEqual(-35);
+          expect(ending.thresholdDb).toBeLessThanOrEqual(-30);
+        }
+      } else {
+        expect(ending?.kind).toBe("unconfirmed");
+      }
+    }
+  });
+
+  it("keeps a misplayed sound out of other positions' estimates", () => {
+    const field = fieldOf();
+    const before = field.distribution(field.index(8000, "right"));
+    const ear = createJointEarSearch("left", hearingMethodConfig, field, 500);
+    ear.recordAt(-30, "caught", "perfect", { playedLevelDb: -20 });
+    expect(field.distribution(field.index(8000, "right"))).toEqual(before);
+    expect(ear.ending()?.kind).toBe("unconfirmed");
+  });
+});

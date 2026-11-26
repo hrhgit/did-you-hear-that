@@ -500,7 +500,7 @@ export interface VisitLog {
   /** The seed of this visit. With the log's answers it reproduces every trial. */
   readonly visitSeed: number;
   /** Absent in visits made with the original staircase method. */
-  readonly searchMethod?: "quick" | "adaptive";
+  readonly searchMethod?: "quick" | "adaptive" | "joint-v1";
   /** The rooms in visit order. */
   readonly rooms: readonly VisitRoom[];
   /** Every calibration kept during the visit, in order. */

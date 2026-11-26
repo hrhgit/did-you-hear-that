@@ -1,6 +1,7 @@
 /**
- * The words of the curve chart on the result page (result-curve R3). One small note, the legend
- * and the axis title. No line here compares one pitch with another (R2.3).
+ * The words of the curve chart on the result page (result-curve R3): the key and the axis title.
+ * Since 2026-11-26 the chart also carries the headphone traits, and the note on the shape is left
+ * to the limits statement beside it. No line here compares one pitch with another (R2.3).
  */
 export const resultCurveCopy = Object.freeze({
   /** Read out for the chart; the floors list under it gives every level in words (R3.2). */
@@ -9,8 +10,12 @@ export const resultCurveCopy = Object.freeze({
   leftLegend: "Left",
   rightLegend: "Right",
   earlierLegend: "Earlier visit",
-  shapeNote:
-    "The shape mostly follows your headphones. Read the gap between the two lines at each pitch.",
+  /** The marks of an ear with no level, named in the key only when drawn. */
+  belowFloorLegend: "Caught at limit",
+  aboveCapLegend: "Not caught",
+  unsureLegend: "No level",
+  /** Beside the dashed line of the headphones' quiet cut. */
+  quietCutLegend: "Quietest played",
 });
 
 /** A grid label, such as "−20" with a true minus sign, or "0". */

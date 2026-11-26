@@ -418,8 +418,12 @@ p.result-turn-back {
 .result-floors {
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--color-graphite-faint);
   list-style: none;
+}
+
+/* Only floors with something the chart cannot show are shown (2026-11-26). */
+.result-floors:has(> [data-shown="true"]) {
+  border-top: 1px solid var(--color-graphite-faint);
 }
 
 .result-floor-words {
@@ -1048,12 +1052,43 @@ p.result-name-hint {
   opacity: 0.4;
 }
 
-.result-curve-foot {
-  margin-top: 0.4rem;
+/* Marks in the key that name an ear with no level: the moonlight, not an ear's colour. */
+.result-curve-key-edge {
+  stroke: var(--color-moonlight);
 }
 
-.result .result-curve-note {
-  margin: 0.2rem 0 0;
-  color: var(--color-graphite);
-  font-size: 0.75rem;
+/* The headphone traits in the key: a small label over each value. */
+.result-curve-trait-label,
+.result-curve-trait-value,
+.result-curve-cut-label {
+  paint-order: stroke;
+  stroke: #0b0416;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.result-curve-trait-label {
+  fill: var(--color-graphite);
+  font-size: 12px;
+  font-style: italic;
+}
+
+.result-curve-trait-value {
+  fill: var(--color-moonlight);
+  font-size: 16px;
+}
+
+/* The headphones' quiet cut: a dashed line across the sky. */
+.result-curve-cut-line {
+  stroke: var(--color-moonlight);
+  stroke-width: 1.2;
+  stroke-dasharray: 6 4;
+  opacity: 0.6;
+}
+
+.result-curve-cut-label {
+  fill: var(--color-moonlight);
+  font-size: 12px;
+  font-style: italic;
 }

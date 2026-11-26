@@ -44,9 +44,12 @@ export interface VisitPage {
   readonly roomName: HTMLElement;
   readonly roomProgress: HTMLElement;
   readonly answerButtons: Readonly<Record<"left" | "right", HTMLButtonElement>>;
+  /** The line under the room, for the eye. A screen reader hears `captionSpoken` instead. */
   readonly caption: HTMLElement;
   /** A second line under the caption, for a creature that has gone home. */
   readonly captionNote: HTMLElement;
+  /** What a screen reader hears of the line under the room, in full, and out of sight. */
+  readonly captionSpoken: HTMLElement;
   /** The rest between two rooms: a line and a button, where the caption is. */
   readonly rest: HTMLElement;
   readonly restLine: HTMLElement;
@@ -272,9 +275,12 @@ export function buildVisitPage(
   };
   const answerButtons = { left: answer("left"), right: answer("right") };
 
+  // The line is for the eye. The full sentence is said out of sight, by the spoken line.
   const caption = make("p", "visit-caption");
-  caption.setAttribute("role", "status");
-  caption.setAttribute("aria-live", "polite");
+  caption.setAttribute("aria-hidden", "true");
+  const captionSpoken = make("p", "visit-spoken");
+  captionSpoken.setAttribute("role", "status");
+  captionSpoken.setAttribute("aria-live", "polite");
   // A second line, for the one time something more happened than a sound: a creature went home.
   const captionNote = make("p", "visit-caption-note");
   captionNote.setAttribute("role", "status");
@@ -282,6 +288,7 @@ export function buildVisitPage(
   const captionBlock = make("div", "visit-caption-block", [
     caption,
     captionNote,
+    captionSpoken,
   ]);
 
   const restLine = make("p", "visit-rest-line visit-voice");
@@ -605,6 +612,7 @@ export function buildVisitPage(
     answerButtons,
     caption,
     captionNote,
+    captionSpoken,
     rest,
     restLine,
     restButton,

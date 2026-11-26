@@ -7,7 +7,7 @@ import {
 } from "../copy/comparison-lines";
 import { limitsStatement } from "../copy/limits-statement";
 import { resultPageCopy } from "../copy/result-page-copy";
-import type { WingWords } from "../copy/result-lines";
+import { resultWingWords } from "./result-wing-words";
 import {
   differenceLabel,
   differenceLine,
@@ -98,15 +98,6 @@ function sourceOf(input: ResultPictureInput): PictureSource {
   };
 }
 
-/** What the copy needs about one ear's result. */
-function words(result: VisitEarResult): WingWords {
-  return {
-    state: result.state,
-    thresholdDb: result.state === "found" ? result.thresholdDb : null,
-    reasons: result.state === "unreliable" ? result.reasons : [],
-  };
-}
-
 /**
  * The earlier visit's mark in one wing, on the shown floor's own scale, so that in one wing the
  * light and the outline answer one question (D25). No outline for an unreliable earlier ear.
@@ -130,12 +121,16 @@ function wing(
   scale: FloorScale,
   earlierResult: VisitEarResult | null,
 ): PictureWing {
-  const value = wingValue(words(result));
+  const words = resultWingWords(result, scale.floorDb);
+  const value = wingValue(words);
   return {
     ear,
     state: result.state,
     lightDepthFraction: lightDepthFraction(result, scale),
-    line: wingLine(words(result)),
+    line: wingLine(words),
+    ...(words.caughtFloorDb === undefined
+      ? {}
+      : { caughtFloorDb: words.caughtFloorDb }),
     reasonLine:
       result.state === "unreliable" && result.reasons.length > 0
         ? unreliableReasonLine(result.reasons[0])
@@ -182,8 +177,8 @@ function floor(
   const description = floorDescription(
     room.roomId,
     room.frequencyHz,
-    words(roomSummary.left),
-    words(roomSummary.right),
+    resultWingWords(roomSummary.left, scale.floorDb),
+    resultWingWords(roomSummary.right, scale.floorDb),
     rightMinusLeftDb,
   );
   return {

@@ -267,6 +267,9 @@ test.describe("the result of a visit", () => {
   });
 
   test("draws every state of a wing in its own way", async ({ page }) => {
+    const caughtFloorDb = fullVisit.summary.rooms.find(
+      (room) => room.room.roomId === "attic",
+    )!.searchFloorDb!;
     const mixed = withEars(fullVisit, {
       attic: {
         left: { ...counts, state: "betterThanFloor" },
@@ -274,7 +277,7 @@ test.describe("the result of a visit", () => {
       },
       stairs: {
         left: { ...counts, state: "unreliable", reasons: ["trialLimit"] },
-        right: { ...counts, state: "found", thresholdDb: -40 },
+        right: { ...counts, state: "found", thresholdDb: caughtFloorDb },
       },
       nursery: {
         left: { ...counts, state: "found", thresholdDb: -10 },
@@ -299,8 +302,16 @@ test.describe("the result of a visit", () => {
     expect(await heightOf(page, "attic", "right")).toBeGreaterThan(
       await heightOf(page, "stairs", "right"),
     );
-    expect(await heightOf(page, "attic", "left")).toBeLessThan(
-      await heightOf(page, "stairs", "right"),
+    // The tip points at the measured level, including at the bottom grid line.
+    const boundHeight = await drawnPoint(page, "attic", "left").evaluate(
+      (mark) => {
+        const box = (mark as SVGGraphicsElement).getBBox();
+        return -(box.y + box.height);
+      },
+    );
+    expect(boundHeight).toBeCloseTo(await heightOf(page, "stairs", "right"), 3);
+    await expect(floorWords(page, "attic")).toContainText(
+      `Caught at −${Math.abs(caughtFloorDb)} dB`,
     );
     await expect(
       floorWords(page, "stairs").locator(
@@ -571,12 +582,13 @@ test.describe("the result of a visit", () => {
     await expect(page.locator(".result-figure .result-status")).toBeHidden();
   });
 
-  test("puts a moonbeam on the pitch whose words the visitor points at", async ({
+  test("puts a moonbeam on the pitch whose words take the focus", async ({
     page,
   }) => {
     await openSheet(page, quickVisit);
     const svg = page.locator(".result-curve-svg");
-    await floorWords(page, "attic").hover();
+    // The chart shows these floors, so their words are read out only; the focus still picks.
+    await floorWords(page, "attic").focus();
     await expect(svg).toHaveAttribute("data-picking", "true");
     await expect(drawnColumn(page, "attic")).toHaveAttribute(
       "data-picked",
@@ -586,7 +598,7 @@ test.describe("the result of a visit", () => {
       "data-picked",
       "false",
     );
-    await page.mouse.move(0, 0);
+    await floorWords(page, "attic").blur();
     await expect(svg).toHaveAttribute("data-picking", "false");
   });
 

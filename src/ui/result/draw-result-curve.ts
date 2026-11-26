@@ -25,6 +25,8 @@ const edgeGap = 8;
 const keyLeft = 478;
 const keyTop = 36;
 const keyRowHeight = 21;
+/** A headphone trait in the key: its label, and its value under it. */
+const traitRowHeight = 42;
 const chevron = 6;
 
 type Attributes = Record<string, string | number>;
@@ -167,6 +169,16 @@ function marked(
 export interface CurveDrawingOptions {
   /** The columns the result focus picks out, and why: each gets a moonbeam. */
   readonly standingOut?: ReadonlyMap<GhostSoundId, string>;
+  /** What the visit says about the headphones, drawn into the chart. */
+  readonly traits?: CurveTraits;
+}
+
+/** The headphone traits as the chart draws them, worded by the caller. */
+export interface CurveTraits {
+  /** Delay and balance, each a small label over a short value. */
+  readonly rows: readonly { readonly label: string; readonly value: string }[];
+  /** The level under which the headphones played nothing, or null. */
+  readonly quietCutDb: number | null;
 }
 
 /**
@@ -235,27 +247,53 @@ export function drawResultCurve(
   );
 
   // The key, stacked in the top right corner beside the sky, so that a saved image carries it.
-  const keyItems: [Ear, boolean, string][] = [
-    ["left", false, resultCurveCopy.leftLegend],
-    ["right", false, resultCurveCopy.rightLegend],
-    ...(curve.hasEarlier
-      ? [
-          ["left", true, resultCurveCopy.earlierLegend] as [
-            Ear,
-            boolean,
-            string,
-          ],
-        ]
-      : []),
+  // The marks of an ear with no level are named only when the chart draws them.
+  const drawnMarks = new Set(
+    curve.columns.flatMap((column) => [column.left.mark, column.right.mark]),
+  );
+  const chevronMark = (y: number, down: boolean): SVGElement => {
+    const tip = down ? y + chevron / 2 : y - chevron / 2;
+    const base = down ? tip - chevron : tip + chevron;
+    return svg(doc, "path", {
+      class: "result-curve-edge result-curve-key-edge",
+      d: `M${keyLeft - chevron * 0.8},${base} L${keyLeft},${tip} L${keyLeft + chevron * 0.8},${base}`,
+    });
+  };
+  const keyItems: [(y: number) => SVGElement, string][] = [
+    [(y) => earMark(doc, "left", keyLeft, y), resultCurveCopy.leftLegend],
+    [(y) => earMark(doc, "right", keyLeft, y), resultCurveCopy.rightLegend],
   ];
-  const key = svg(
-    doc,
-    "g",
-    { class: "result-curve-key" },
-    keyItems.flatMap(([ear, hollow, label], index) => {
+  if (curve.hasEarlier) {
+    keyItems.push([
+      (y) => earMark(doc, "left", keyLeft, y, true, 3.4),
+      resultCurveCopy.earlierLegend,
+    ]);
+  }
+  if (drawnMarks.has("betterThanFloor")) {
+    keyItems.push([
+      (y) => chevronMark(y, true),
+      resultCurveCopy.belowFloorLegend,
+    ]);
+  }
+  if (drawnMarks.has("worseThanCap")) {
+    keyItems.push([
+      (y) => chevronMark(y, false),
+      resultCurveCopy.aboveCapLegend,
+    ]);
+  }
+  if (drawnMarks.has("unreliable")) {
+    keyItems.push([
+      (y) => earMark(doc, "left", keyLeft, y, true, 3.4),
+      resultCurveCopy.unsureLegend,
+    ]);
+  }
+  const traitRows = options.traits?.rows ?? [];
+  const traitsTop = keyTop + keyItems.length * keyRowHeight + 10;
+  const key = svg(doc, "g", { class: "result-curve-key" }, [
+    ...keyItems.flatMap(([markAt, label], index) => {
       const y = keyTop + index * keyRowHeight;
       return [
-        earMark(doc, ear, keyLeft, y, hollow, hollow ? 3.4 : markSize),
+        markAt(y),
         text(
           doc,
           "result-curve-key-label",
@@ -266,7 +304,55 @@ export function drawResultCurve(
         ),
       ];
     }),
-  );
+    // What the visit says about the headphones (headphone-traits, in the chart since
+    // 2026-11-26): a small label over each value.
+    ...traitRows.flatMap((row, index) => {
+      const y = traitsTop + index * traitRowHeight;
+      return [
+        text(
+          doc,
+          "result-curve-trait-label",
+          keyLeft - 6,
+          y,
+          "start",
+          row.label,
+        ),
+        text(
+          doc,
+          "result-curve-trait-value",
+          keyLeft - 6,
+          y + 18,
+          "start",
+          row.value,
+        ),
+      ];
+    }),
+  ]);
+
+  // The headphones' quiet cut: a dashed line across the sky, named at its right end.
+  const quietCutDb = options.traits?.quietCutDb ?? null;
+  const quietCut =
+    quietCutDb === null
+      ? []
+      : [
+          svg(doc, "g", { class: "result-curve-cut" }, [
+            svg(doc, "line", {
+              class: "result-curve-cut-line",
+              x1: sky.left - 6,
+              x2: sky.right,
+              y1: yOf(quietCutDb),
+              y2: yOf(quietCutDb),
+            }),
+            text(
+              doc,
+              "result-curve-cut-label",
+              sky.right - 2,
+              yOf(quietCutDb) - 6,
+              "end",
+              resultCurveCopy.quietCutLegend,
+            ),
+          ]),
+        ];
 
   /** One polyline per run of neighbouring columns where `levelOf` has a value. */
   const runs = (
@@ -360,11 +446,13 @@ export function drawResultCurve(
         pointOf(earMark(doc, ear, x, y)),
       ];
     }
-    // Not found: a chevron past the end it is past, or hollow at the top when unreliable (R1.3).
+    // An arrow points at the known lower bound, or outside the scale for an unknown bound.
     if (point.mark === "betterThanFloor" || point.mark === "worseThanCap") {
       const down = point.mark === "betterThanFloor";
       const tip = down
-        ? sky.bottom + edgeGap + chevron
+        ? point.caughtFloorDb === undefined
+          ? sky.bottom + edgeGap + chevron
+          : yOf(point.caughtFloorDb)
         : sky.top - edgeGap - chevron;
       const base = down ? tip - chevron : tip + chevron;
       return [
@@ -482,6 +570,7 @@ export function drawResultCurve(
       backdrop,
       shade,
       ...grid,
+      ...quietCut,
       axisTitle,
       key,
       ...ground,

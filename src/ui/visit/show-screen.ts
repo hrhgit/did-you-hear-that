@@ -535,13 +535,19 @@ export function createScreenView(options: {
             scene.caught(reaction.side, reaction.roomId, reaction.judgement);
           }
           shelf.flash(reaction.roomId);
-          caption.say(reaction.line, "catch");
+          caption.say(reaction.line, {
+            tone: "catch",
+            spoken: reaction.spoken,
+          });
           return;
         case "slipped":
           // The sound went by. Its time to answer is over, and so is its trial.
           // It reaches Jack and bites a little of his flame away.
           scene.slipped(reaction.side, reaction.roomId, reaction.judgement);
-          caption.say(reaction.line, "miss");
+          caption.say(reaction.line, {
+            tone: "miss",
+            spoken: reaction.spoken,
+          });
           return;
         case "say":
           if (reaction.judgement !== undefined) {

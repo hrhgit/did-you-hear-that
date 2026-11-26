@@ -354,9 +354,11 @@ Every string is in `src/copy`. New, in `creature-copy.ts`:
 | `rollCallCopy` | Heading "Meet them". "Each one makes its sound once in each ear, loud enough to hear easily." "Answer which side it came from. Nothing counts yet." When it counts: "Now it counts. They take turns in no order, and some turns make no sound at all." "The bars beside each one show your quietest catch on each side." |
 | `rollCallCaughtLine` | "That was Squeak." |
 | `rollCallNotHeardLines` | "Not caught, even a little louder: Thump on your left and Squeak on either side." "Check that the earpieces are in and that the volume is where you set it." "Start counting goes on anyway; a sound you cannot hear here will show as louder than this house can play. Try again plays those sounds once more." |
-| `creatureCaughtLine` | "You caught Tink on your right. 2 kHz, 20 dB quieter than your calibration." |
-| `creatureSlippedLine` | "Scritch went by on your left." |
-| `creatureOtherSideLine` | "That was Murmur, on your right." |
+| `creatureCaughtLine` | "Tink: 2 kHz, 20 dB quieter than your calibration." The side is in the doorway, not the line. |
+| `creatureCaughtSpokenLine` | "You caught Tink on your right. 2 kHz, 20 dB quieter than your calibration." Read by a screen reader in place of the short line. |
+| `creatureSlippedLine` | "Scritch got away. Scritch-scritch." |
+| `creatureSlippedSpokenLine` | "Scritch got away on your left. Scritch-scritch." Read by a screen reader in place of the short line. |
+| `creatureOtherSideLine` | "Other door: Murmur was on your right. Ooo-ooh." |
 | `creatureGoneLine` | "Squeak has gone back to the attic." |
 | `stillAboutLine` | "3 still about", "All gone home" |
 | `creatureCaughtCountLine` | "4 caught" |

@@ -1,3 +1,5 @@
+import { createJointListeningField } from "../engine/joint-listening-field";
+import { turnSeedOf } from "./turn-seed";
 import type { HearingMethodConfig } from "../config/hearing-method-config";
 import { hearingMethodConfig } from "../config/hearing-method-config";
 import type { RandomSource } from "../config/seeded-random";
@@ -532,6 +534,12 @@ export function createSwappedRepeat(
       });
       const search = createThresholdSearch({
         method: log.searchMethod,
+        ...(log.searchMethod === "joint-v1" && {
+          joint: {
+            field: createJointListeningField([room.frequencyHz]),
+            frequencyHz: room.frequencyHz,
+          },
+        }),
         settings: {
           ...hearingMethodConfig,
           capRelativeToAnchorDb: searchCapDb,
@@ -547,6 +555,9 @@ export function createSwappedRepeat(
       const onTrialPresented = options.onTrialPresented;
       recorder = runRecorder;
       runner = createRoomRunner({
+        ...(log.searchMethod === "joint-v1" && {
+          turnRandom: createSeededRandom(turnSeedOf([engineSeed])),
+        }),
         output: runnerOutput,
         timer,
         search,

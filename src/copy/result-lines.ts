@@ -28,6 +28,8 @@ export type UnreliableReasonName =
 export interface WingWords {
   readonly state: WingStateName;
   readonly thresholdDb: number | null;
+  /** Actual lowest trial caught, for a floor result with a known bound. */
+  readonly caughtFloorDb?: number;
   readonly reasons: readonly UnreliableReasonName[];
 }
 
@@ -156,7 +158,9 @@ export function wingLine(wing: WingWords): string {
     case "found":
       return `The estimated level here is ${relativeLevelLabel(wing.thresholdDb as number)}.`;
     case "betterThanFloor":
-      return "Quieter than this house can whisper.";
+      return wing.caughtFloorDb === undefined
+        ? "Quieter than this house can whisper."
+        : `You caught a sound ${relativeLevelLabel(wing.caughtFloorDb)}.`;
     case "worseThanCap":
       return "You did not catch the loudest sound the house may play here.";
     case "unreliable":
@@ -189,7 +193,13 @@ export function wingValue(wing: WingWords): WingValueWords {
       };
     }
     case "betterThanFloor":
-      return { value: "Quieter still", note: "than this house can whisper" };
+      if (wing.caughtFloorDb === undefined) {
+        return { value: "Quieter still", note: "than this house can whisper" };
+      }
+      return {
+        value: `Caught at ${String(wing.caughtFloorDb).replace("-", "−")} dB`,
+        note: "quietest level tested, relative to your calibration",
+      };
     case "worseThanCap":
       return {
         value: "Not caught",
@@ -304,5 +314,5 @@ export function playableFloorLine(sides: readonly AnswerSide[]): string | null {
       : left
         ? "On your left side"
         : "On your right side";
-  return `${where}, this is as quiet as the house can play through these headphones at this volume. Wireless headphones in particular stop around here.`;
+  return `${where}, the result reached or came close to the limit of this visit. Wireless headphones may soften very quiet sounds.`;
 }

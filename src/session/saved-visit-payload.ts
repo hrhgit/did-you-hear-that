@@ -215,7 +215,8 @@ function logHolds(log: JsonObject, envelopeVisitType: VisitType): boolean {
     log.formatVersion !== payloadFormatVersion ||
     (log.searchMethod !== undefined &&
       log.searchMethod !== "quick" &&
-      log.searchMethod !== "adaptive") ||
+      log.searchMethod !== "adaptive" &&
+      log.searchMethod !== "joint-v1") ||
     visitTypeOfSaved(log.visitType) !== envelopeVisitType ||
     !isCount(log.visitSeed) ||
     log.visitSeed > largestSeed ||

@@ -24,6 +24,8 @@ export interface AudioOutputConfig {
   readonly renderAttemptsMaxCount: number;
   /** Fixed reference level for the public visit and its opening theme. */
   readonly calibrationReferenceDb: number;
+  /** Quietest trial in the public visit, relative to its fixed reference. */
+  readonly presetVisitFloorDb: number;
   /** Bottom of the calibration control, where every calibration begins. */
   readonly calibrationSettingMinDb: number;
   /** Step of the calibration control. */
@@ -53,8 +55,8 @@ export interface AudioOutputConfig {
   /** Longest wait for the calibration music to load before the hiss is used instead. */
   readonly calibrationMusicLoadMaxMs: number;
   /**
-   * The quietest RMS, as a fraction of full scale, that counts as playable (the Playable_RMS). The
-   * house plays and counts on no ghost sound whose RMS would be lower.
+   * The quietest RMS, as a fraction of full scale, that counts as playable (the Playable_RMS). It
+   * determines the range for an individually matched calibration.
    */
   readonly playableRmsMinFraction: number;
   /**
@@ -102,6 +104,7 @@ export const audioOutputConfig: AudioOutputConfig = deepFreeze({
   calibrationSettingMinDb: -40,
   // The level at which the visit already started its calibration music.
   calibrationReferenceDb: -23,
+  presetVisitFloorDb: -40,
   // D8
   calibrationSettingStepDb: 1,
   // The whole control: the calibration sound follows the control as it moves. The 5 dB limit of
