@@ -40,7 +40,7 @@ As built (2026-11-25): the picture had no level in dB, only a depth on the floor
 - left ear: `--color-ear-left` (or the project's left colour), solid line, round markers; right ear: right colour, dashed line, square markers (R1.5);
 - range: a vertical whisker, 40% opacity;
 - earlier visit: both curves at 30% opacity, dotted, drawn first;
-- non-found marks: a small arrow at the bottom edge for `betterThanFloor`, at the top edge for `worseThanCap`, a hollow marker at the top for `unreliable`; they break the line.
+- non-found marks: a downward arrow pointing to the recorded floor for `betterThanFloor`, at the top edge for `worseThanCap`, a hollow marker at the top for `unreliable`; they break the line.
 
 Legend: one line, "● Left ■ Right", in small text, built from the copy.
 
@@ -84,3 +84,12 @@ The scene is the painted night of the room (`src/ui/room/art/yard.webp`), 3 : 2,
 Phone: at 343 px wide the scene is about 230 px tall. The saved image is this scene, without the moonbeams, with the painted yard carried inside the SVG as a data address.
 
 Steps: (1) the scene drawn in place of the plain chart, beside the house, for the owner to look at; (2) once approved, the house, its light and its key go, the focus and the saved image move to the scene, and the tests follow. Both done on 2026-11-25. The earlier-visit lines say "faint lines" in place of "faint outlines".
+
+## One chart for everything measured, 2026-11-26
+
+The owner asked, translated from Chinese, for every measured thing on the result, delay and the left and right balance included, to sit in one chart and not apart, and for the words under it to stop repeating the chart.
+
+- **The headphone traits move into the key.** Under the ears' marks: "Delay" over its short value ("Quick", "140 ms") and "Balance" over its ("Even", "Right +6 dB"), each only when the visit could tell it. The quiet cut is a dashed moonlight line across the sky at its level, named "Quietest played" at its right end; the sky stretches to reach it. The full rows of headphone-traits R6, with their reasons, stay on the page for screen readers only.
+- **The key names the marks of an ear with no level** (quieter still, not caught, no level) when the chart draws them, so the floor line that explained them is read out only.
+- **The shape note goes.** The limits statement beside the chart already says that pitches cannot be compared and that left against right is what can be; this supersedes R3.1.
+- **The floor rows are read out, not shown,** except a floor that offers the swapped repeat or shows its outcome. They stay the chart's text alternative (R3.2). The focus card, for a floor not shown in words, brings the chart into view and puts the moonbeam on that column for a moment.

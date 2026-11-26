@@ -135,6 +135,8 @@ export function createAdaptiveEarSearch(
   let weakSinceClear = 0;
   let maxDropDb = largeStepDb;
   let capMisses = 0;
+  // After a clear catch at the floor, another correct side confirms the bound.
+  let missedFloorConfirmations: number | undefined;
   const recorded: Presentation[] = [];
 
   const updateWeights = (
@@ -330,6 +332,14 @@ export function createAdaptiveEarSearch(
     grade: CatchGrade | undefined,
     steering: SearchEvidence["steering"],
   ): void => {
+    if (missedFloorConfirmations !== undefined) {
+      if (observation !== "miss") {
+        ending = Object.freeze({ kind: "betterThanFloor" });
+      } else if (++missedFloorConfirmations >= confirmingMissesCount) {
+        ending = Object.freeze({ kind: "unconfirmed" });
+      }
+      return;
+    }
     if (observation === "miss") {
       if (lowestCatchLevel === undefined) {
         if (levelDb === capDb) {
@@ -369,7 +379,8 @@ export function createAdaptiveEarSearch(
     }
 
     if (levelDb === floorDb && observation === "clear") {
-      ending = Object.freeze({ kind: "betterThanFloor" });
+      direction = "repeat";
+      missedFloorConfirmations = 0;
       return;
     }
     lowestCatchLevel = Math.min(lowestCatchLevel ?? levelDb, levelDb);

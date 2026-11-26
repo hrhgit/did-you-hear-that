@@ -61,11 +61,15 @@ function foundSizes(...results: VisitEarResult[]): number[] {
   );
 }
 
-/** The numbers allowed in each floor's strings: its pitch, its own found thresholds and its own difference. */
-function floorNumbers(summary: VisitSummary): number[][] {
+/** The numbers allowed in each floor's strings: its pitch, its own estimated levels, caught floor, and difference. */
+function floorNumbers(summary: VisitSummary, visitFloorDb: number): number[][] {
   return summary.rooms.map((room) => [
     ...numbersIn(pitchLabel(room.room.frequencyHz)),
     ...foundSizes(room.left, room.right),
+    ...(room.left.state === "betterThanFloor" ||
+    room.right.state === "betterThanFloor"
+      ? [wholeSize(room.searchFloorDb ?? visitFloorDb)]
+      : []),
     ...(room.rightMinusLeftDb === null
       ? []
       : [wholeSize(room.rightMinusLeftDb)]),
@@ -104,12 +108,13 @@ function listNumbers(list: SavedVisitList): number[] {
 function floorFaults(
   picture: ResultPicture,
   summary: VisitSummary,
+  visitFloorDb: number,
   localDate: string,
   earlierLocalDate: string | null,
   pictureTextList: readonly PlacedText[],
 ): string[] {
   const faults: string[] = [];
-  const allowedInFloor = floorNumbers(summary);
+  const allowedInFloor = floorNumbers(summary, visitFloorDb);
   const allowedOutside = pictureNumbers(summary, localDate);
   for (const { place, text, floorIndex } of pictureTextList) {
     if (floorIndex !== null) {
@@ -203,6 +208,7 @@ describe("result page CP2. No text compares floors (Universal; R14)", () => {
               floorFaults(
                 picture,
                 summary,
+                drawnInput.floorDb,
                 drawnInput.localDate,
                 drawnInput.input.earlierVisit?.savedOnLocalDate ?? null,
                 texts,

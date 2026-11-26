@@ -37,6 +37,7 @@ import type {
   UnsupportedReason,
 } from "../audio/output/output-types";
 import { createWebAudioBackend } from "../audio/output/web-audio-backend";
+import { createJointListeningField } from "../engine/joint-listening-field";
 import type { HearingSearchMethod, RoomResult } from "../engine/search-types";
 import { createThresholdSearch } from "../engine/threshold-search";
 import { createCalibrationController } from "./calibration-controller";
@@ -279,6 +280,8 @@ interface Visit {
   readonly timer: Timer;
   /** The rooms whose search has finished, by room index. */
   readonly finishedRooms: Map<number, RoomResult>;
+  /** Shared across room groups only while the same calibration is kept. */
+  listeningField?: ReturnType<typeof createJointListeningField>;
   rulesShown: boolean;
   /** True once a calibration of this visit follows a device change. */
   calibrationAgain: boolean;
@@ -365,7 +368,7 @@ export function createVisitFlow(
   }
   const searchMethod =
     ("searchMethod" in options ? options.searchMethod : undefined) ??
-    "adaptive";
+    "joint-v1";
   /** Whether several rooms' searches take turns in one room (one-room design.md, D1). */
   const together = roomsTogetherMaxCount > 1;
   const onTrialPresented =
@@ -819,6 +822,13 @@ export function createVisitFlow(
         outcome.rangeReport.rooms[id].floorLevelDb,
       ]),
     ) as Record<GhostSoundId, number>;
+    if (searchMethod === "joint-v1") {
+      current.listeningField = createJointListeningField(
+        current.rooms
+          .filter((r) => !current.finishedRooms.has(r.roomIndex))
+          .map((r) => r.frequencyHz),
+      );
+    }
     current.lastCalibration = current.recorder.calibrationKept({
       settingDb: outcome.settingDb,
       roomTopLevelDb,
@@ -1270,6 +1280,7 @@ export function createVisitFlow(
       } else {
         output.beginRoom();
       }
+      const field = current.listeningField;
       const tracks: RoomTrack[] = [];
       const practised: PractisedRoom[] = [];
       const members: Member[] = [];
@@ -1290,6 +1301,7 @@ export function createVisitFlow(
         const engineSeed = drawSeed(current.source);
         const search = createThresholdSearch({
           method: searchMethod,
+          ...(field && { joint: { field, frequencyHz: room.frequencyHz } }),
           settings: {
             ...hearingMethodConfig,
             capRelativeToAnchorDb: searchCapDb,
@@ -1922,7 +1934,7 @@ export function createVisitFlow(
             return engineSeed;
           },
           latestOffset: current.latestOffset,
-          ...(log.searchMethod === "adaptive"
+          ...(log.searchMethod === "adaptive" || log.searchMethod === "joint-v1"
             ? {
                 timingOffsetMs: () => current.timingOffset.offsetMs(),
                 baselineMs: () => quickBaselineMs(current),

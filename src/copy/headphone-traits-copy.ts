@@ -50,6 +50,31 @@ export function quietCutLine(levelDb: number): string {
     : `Nothing below about your calibration`;
 }
 
+/** The delay as the chart shows it: "140 ms", or "Quick" when it rounds to nothing. */
+export function delayShortLabel(roundedMs: number): string {
+  requireFinite(roundedMs, "The delay");
+  const whole = Math.round(roundedMs);
+  return whole <= 0 ? "Quick" : `${String(whole)} ms`;
+}
+
+/** The balance as the chart shows it: "Even", or "Right +6 dB" for the side that needed more. */
+export function balanceShortLabel(
+  balance:
+    | { readonly kind: "even" }
+    | {
+        readonly kind: "offset";
+        readonly quieterSide: "left" | "right";
+        readonly offsetDb: number;
+      },
+): string {
+  if (balance.kind === "even") {
+    return headphoneTraitsCopy.balanceEvenLine;
+  }
+  requireFinite(balance.offsetDb, "The offset");
+  const side = balance.quieterSide === "left" ? "Left" : "Right";
+  return `${side} +${String(Math.round(balance.offsetDb))} dB`;
+}
+
 /**
  * "Right side needed about 6 dB more". Not "quieter": the floors already use "quieter on the left"
  * for the side that caught quieter sounds.

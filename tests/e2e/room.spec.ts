@@ -6,11 +6,13 @@ import {
   creatureCardLabel,
   creatureCaughtCountLine,
   creatureCaughtLine,
+  creatureCaughtSpokenLine,
   creatureCopy,
   creatureGoneLine,
   creatureIntroLine,
   creatureOtherSideLine,
   creatureSlippedLine,
+  creatureSlippedSpokenLine,
   oneRoomCopy,
   rollCallCaughtLine,
   rollCallCopy,
@@ -255,6 +257,9 @@ const hudNamed = (page: Page, snapshot: RoomSnapshot): Locator => {
   });
 };
 const caption = (page: Page): Locator => page.locator(".visit-caption");
+/** The full sentence a screen reader hears in place of the short line. Out of sight. */
+const spokenCaption = (page: Page): Locator =>
+  page.locator(".visit-caption-block .visit-spoken");
 const captionNote = (page: Page): Locator =>
   page.locator(".visit-caption-note");
 /**
@@ -600,6 +605,13 @@ test.describe("the one room", () => {
     await expect(caption(page)).toHaveText(
       creatureCaughtLine(
         roomId,
+        event.room.frequencyHz,
+        event.trial.playedLevelDb,
+      ),
+    );
+    await expect(spokenCaption(page)).toHaveText(
+      creatureCaughtSpokenLine(
+        roomId,
         side,
         event.room.frequencyHz,
         event.trial.playedLevelDb,
@@ -721,7 +733,10 @@ test.describe("the one room", () => {
     await expectDrawn(page, "slipped", side, roomId);
     expect(await countOf(page, "rings")).toBe(ringsBefore);
     await expect(caption(page)).toHaveAttribute("data-shown", "true");
-    await expect(caption(page)).toHaveText(creatureSlippedLine(roomId, side));
+    await expect(caption(page)).toHaveText(creatureSlippedLine(roomId));
+    await expect(spokenCaption(page)).toHaveText(
+      creatureSlippedSpokenLine(roomId, side),
+    );
     // No card lights for a sound that was not caught.
     await expect(drawnSince(page, ".creature-card-glint")).toHaveCount(0);
   });

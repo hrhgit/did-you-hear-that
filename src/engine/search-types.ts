@@ -1,9 +1,12 @@
+import type { JointProbe } from "./joint-ear-search";
 import type { HearingMethodConfig } from "../config/hearing-method-config";
 
-export type HearingSearchMethod = "staircase" | "quick" | "adaptive";
+export type HearingSearchMethod =
+  "staircase" | "quick" | "adaptive" | "joint-v1";
 export type CatchGrade = "perfect" | "great" | "good";
 
 export interface SearchEvidence {
+  readonly playedLevelDb?: number;
   readonly netAnswerMs?: number;
   readonly baselineMs?: number;
   readonly steering?: { readonly centreDb: number; readonly spreadDb: number };
@@ -12,7 +15,7 @@ export interface SearchEvidence {
 export type Ear = "left" | "right";
 /** Named to avoid the DOM's global `Response`. */
 export type VisitorResponse = Ear | "none";
-export type Direction = "first" | "descending" | "ascending";
+export type Direction = "first" | "descending" | "ascending" | "repeat";
 export type SoundOutcome = "caught" | "wrongSide" | "missed";
 export type NoSoundOutcome = "falseAlarm" | "noResponse";
 
@@ -111,6 +114,9 @@ export type SearchStep =
 export interface ThresholdSearch {
   /** The trial waiting for a response, or the result. Has no effect and may be called any number of times. */
   current(): SearchStep;
+  /** Inspect both sides without drawing randomness; commit only the chosen sound. */
+  jointProbes?(): readonly JointProbe[];
+  chooseJointProbe?(probe: JointProbe): void;
   /** Records the response to the waiting trial and returns the next step. */
   respond(
     response: VisitorResponse,

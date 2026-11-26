@@ -1,9 +1,11 @@
 import type { GhostSoundId } from "../../config/sound-id";
 import {
   creatureCaughtLine,
+  creatureCaughtSpokenLine,
   creatureGoneLine,
   creatureOtherSideLine,
   creatureSlippedLine,
+  creatureSlippedSpokenLine,
 } from "../../copy/creature-copy";
 import { roomCopy } from "../../copy/room-copy";
 import type { RhythmJudgement } from "../../session/rhythm-score";
@@ -19,7 +21,10 @@ export type ScreenReaction =
       readonly kind: "ripple";
       readonly side: "left" | "right";
       readonly roomId: GhostSoundId;
+      /** What is shown: short, and the side is in the doorway. */
       readonly line: string;
+      /** What a screen reader hears in place of `line`, in full, when the two differ. */
+      readonly spoken?: string;
       /** How the rhythm game judged a counted catch: its creature is kicked away. Absent elsewhere. */
       readonly judgement?: RhythmJudgement;
     }
@@ -32,6 +37,8 @@ export type ScreenReaction =
       readonly side: "left" | "right";
       readonly roomId: GhostSoundId;
       readonly line: string;
+      /** What a screen reader hears in place of `line`, in full, when the two differ. */
+      readonly spoken?: string;
       /** `miss` or `wrong` for a counted turn: its creature bites Jack. */
       readonly judgement?: RhythmJudgement;
     }
@@ -147,7 +154,8 @@ export function reactionOfEvent(event: VisitEvent): ScreenReaction | null {
       kind: "ripple",
       side: trial.ear,
       roomId,
-      line: creatureCaughtLine(
+      line: creatureCaughtLine(roomId, room.frequencyHz, trial.playedLevelDb),
+      spoken: creatureCaughtSpokenLine(
         roomId,
         trial.ear,
         room.frequencyHz,
@@ -178,7 +186,8 @@ export function reactionOfEvent(event: VisitEvent): ScreenReaction | null {
       kind: "slipped",
       side: trial.ear,
       roomId,
-      line: creatureSlippedLine(roomId, trial.ear),
+      line: creatureSlippedLine(roomId),
+      spoken: creatureSlippedSpokenLine(roomId, trial.ear),
       ...judged,
     };
   }

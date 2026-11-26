@@ -21,7 +21,7 @@ Out of scope: the house picture, which keeps its own condition (no axis on its m
 
 1. THE Curve_Chart SHALL draw the pitches of the visit left to right from the lowest, evenly spaced, each named by its pitch label and its creature.
 2. THE Curve_Chart SHALL draw the levels as "dB quieter than your calibration", deeper meaning quieter, as the house's light does, with at most four labelled grid lines.
-3. FOR each ear, THE Curve_Chart SHALL draw a Point at each found pitch and join neighbouring found Points with a line. A pitch that is not found SHALL break the line, and SHALL be marked in its own way: `betterThanFloor` at the bottom edge, `worseThanCap` at the top edge, unreliable as a hollow mark at the top.
+3. FOR each ear, THE Curve_Chart SHALL draw a Point at each found pitch and join neighbouring found Points with a line. A pitch that is not found SHALL break the line, and SHALL be marked in its own way: `betterThanFloor` as a downward arrow at its recorded lower limit, `worseThanCap` at the top edge, unreliable as a hollow mark at the top.
 4. WHERE a found ear has a range, THE Curve_Chart SHALL draw it as a faint band or whisker around its Point.
 5. THE two ears SHALL be told apart by colour and by marker shape and line style, so that neither colour nor shape alone carries it.
 6. WHERE the result has an earlier visit to compare with, THE Curve_Chart SHALL draw its two curves faintly, dashed, behind this visit's.
@@ -36,7 +36,7 @@ Out of scope: the house picture, which keeps its own condition (no axis on its m
 
 ## R3 Words
 
-1. THE Curve_Chart SHALL carry, in small text under it, one note: that the shape comes mostly from the headphones, and that the gap between the two lines at a pitch is what can be read.
+1. ~~THE Curve_Chart SHALL carry, in small text under it, one note: that the shape comes mostly from the headphones, and that the gap between the two lines at a pitch is what can be read.~~ Withdrawn on 2026-11-26: the limits statement beside the chart says it (design.md "One chart for everything measured").
 2. THE Curve_Chart SHALL have a text alternative that lists, for each pitch, the two levels in words, reusing the floor lines.
 3. Every string comes from `src/copy/` and passes `npm run check:copy`.
 

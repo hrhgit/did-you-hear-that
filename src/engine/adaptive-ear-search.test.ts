@@ -176,13 +176,15 @@ describe("the adaptive hearing search", () => {
     expect(search.next()).toEqual(after);
   });
 
-  it("records the playable limits without repeating the floor", () => {
+  it("checks a clear floor catch again and records the playable limits", () => {
     const floor = createAdaptiveEarSearch("left", {
       ...settings,
       floorDb: -15,
     });
     floor.record("caught", "great");
     floor.record("caught", "perfect");
+    expect(floor.next()).toEqual({ levelDb: -15, direction: "repeat" });
+    floor.record("caught", "good");
     expect(floor.ending()?.kind).toBe("betterThanFloor");
 
     const cap = createAdaptiveEarSearch("right", settings);
@@ -210,6 +212,19 @@ describe("the adaptive hearing search", () => {
       lowDb: -16.3,
       highDb: -7.5,
     });
+  });
+
+  it.each([
+    ["caught", "betterThanFloor"],
+    ["wrongSide", "unconfirmed"],
+  ] as const)("resolves a split floor confirmation with %s", (last, kind) => {
+    const ear = createAdaptiveEarSearch("right", { ...settings, floorDb: -40 });
+    ear.startAt?.(-40);
+    ear.record("caught", "perfect");
+    ear.record("missed");
+    expect(ear.next().levelDb).toBe(-40);
+    ear.record(last, last === "caught" ? "great" : undefined);
+    expect(ear.ending()?.kind).toBe(kind);
   });
 
   it("uses the actual answer time even when the grade and probe levels match", () => {

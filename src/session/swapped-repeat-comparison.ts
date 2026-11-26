@@ -1,4 +1,4 @@
-import type { WingWords } from "../copy/result-lines";
+import { resultWingWords } from "./result-wing-words";
 import {
   differenceLabel,
   unreliableReasonLine,
@@ -35,15 +35,6 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
-/** What the copy needs about one ear's result. */
-function words(result: VisitEarResult): WingWords {
-  return {
-    state: result.state,
-    thresholdDb: result.state === "found" ? result.thresholdDb : null,
-    reasons: result.state === "unreliable" ? [...result.reasons] : [],
-  };
-}
-
 /** One ear of one run, as the picture draws a wing, with the earpiece on that ear. */
 function wing(
   result: VisitEarResult,
@@ -58,7 +49,7 @@ function wing(
     state: result.state,
     thresholdDb: result.state === "found" ? result.thresholdDb : null,
     lightDepthFraction: lightDepthFraction(result, scale),
-    line: wingLine(words(result)),
+    line: wingLine(resultWingWords(result, scale.floorDb)),
     reasonLine:
       result.state === "unreliable" && result.reasons.length > 0
         ? unreliableReasonLine(result.reasons[0])
@@ -90,10 +81,17 @@ function runWords(
   left: VisitEarResult,
   right: VisitEarResult,
   comparisonRun: SwappedRepeatComparisonRun,
+  floorDb: number,
 ): ComparisonRunWords {
   return {
-    left: { ...words(left), earpiece: comparisonRun.left.earpiece },
-    right: { ...words(right), earpiece: comparisonRun.right.earpiece },
+    left: {
+      ...resultWingWords(left, floorDb),
+      earpiece: comparisonRun.left.earpiece,
+    },
+    right: {
+      ...resultWingWords(right, floorDb),
+      earpiece: comparisonRun.right.earpiece,
+    },
     rightMinusLeftDb: comparisonRun.rightMinusLeftDb,
   };
 }
@@ -152,8 +150,8 @@ export function swappedRepeatComparison(
       roomId: room.roomId,
       frequencyHz: room.frequencyHz,
       runs: [
-        runWords(firstRun.left, firstRun.right, first),
-        runWords(repeatRun.left, repeatRun.right, repeat),
+        runWords(firstRun.left, firstRun.right, first, scale.floorDb),
+        runWords(repeatRun.left, repeatRun.right, repeat, scale.floorDb),
       ],
       outcome: repeatRun.outcome,
       unclearReason: repeatRun.unclearReason,

@@ -384,6 +384,8 @@ export interface PictureWing {
   readonly valueNote: string;
   /** The estimated range beside the level, when both ends are available. */
   readonly range?: { readonly lowDb: number; readonly highDb: number };
+  /** Level actually caught at the lower bound of this visit. */
+  readonly caughtFloorDb?: number;
   /** The found level relative to the calibration, for the curve (result-curve R1.3); found only. */
   readonly levelDb?: number;
 }

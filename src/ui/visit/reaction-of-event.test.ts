@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  creatureCaughtLine,
+  creatureCaughtSpokenLine,
   creatureCopy,
   creatureOtherSideLine,
   creatureReminderCaughtLine,
   creatureSlippedLine,
+  creatureSlippedSpokenLine,
 } from "../../copy/creature-copy";
 import { practiceCopy } from "../../copy/practice-copy";
 import { roomCopy } from "../../copy/room-copy";
@@ -96,8 +99,15 @@ describe("reactionOfEvent", () => {
         kind: "ripple",
         side: ear,
         roomId: "nursery",
-        line: `You caught Tink on your ${ear}. 2 kHz, 15 dB quieter than your calibration.`,
+        line: creatureCaughtLine("nursery", 2000, -15),
+        spoken: creatureCaughtSpokenLine("nursery", ear, 2000, -15),
       });
+      expect(creatureCaughtLine("nursery", 2000, -15)).toBe(
+        "Tink: 2 kHz, 15 dB quieter than your calibration.",
+      );
+      expect(creatureCaughtSpokenLine("nursery", ear, 2000, -15)).toBe(
+        `You caught Tink on your ${ear}. 2 kHz, 15 dB quieter than your calibration.`,
+      );
     },
   );
 
@@ -119,7 +129,8 @@ describe("reactionOfEvent", () => {
         kind: "slipped",
         side: ear,
         roomId: "nursery",
-        line: creatureSlippedLine("nursery", ear),
+        line: creatureSlippedLine("nursery"),
+        spoken: creatureSlippedSpokenLine("nursery", ear),
       });
       expect(
         reactionOfEvent(scored(soundTrial(ear, "wrongSide"), "otherSide")),
@@ -141,10 +152,14 @@ describe("reactionOfEvent", () => {
         reaction: "ripple",
       };
       const reaction = reactionOfEvent(event);
-      expect(reaction).toMatchObject({ kind: "ripple", roomId });
-      expect(
-        reaction !== null && "line" in reaction && reaction.line,
-      ).toContain(`You caught ${creatureCopy[roomId].name} on your left.`);
+      expect(reaction).toMatchObject({
+        kind: "ripple",
+        roomId,
+        line: expect.stringContaining(`${creatureCopy[roomId].name}: `),
+        spoken: expect.stringContaining(
+          `You caught ${creatureCopy[roomId].name} on your left.`,
+        ),
+      });
     }
   });
 

@@ -6,7 +6,7 @@
 export const rulesCopy = Object.freeze({
   heading: "Before you go in",
   sentences: Object.freeze([
-    "A creature makes a sound on your left or your right, and you press that side.",
+    "A creature makes a sound on your left or your right.",
     "Each catch makes it quieter.",
     "When I make no sound, press nothing.",
     "Keep to the beat, and keep them away from Jack.",

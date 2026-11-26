@@ -1,5 +1,10 @@
 import type { RandomSource } from "../config/seeded-random";
 import { createAdaptiveEarSearch } from "./adaptive-ear-search";
+import { createJointEarSearch, type JointProbe } from "./joint-ear-search";
+import {
+  createJointListeningField,
+  type JointListeningField,
+} from "./joint-listening-field";
 import { atMostFraction } from "./fraction-comparisons";
 import { classifyResponse } from "./classify-response";
 import { createEarSearch, type EarSearch } from "./ear-search";
@@ -40,6 +45,7 @@ export function createThresholdSearch(options: {
   settings: ThresholdSearchSettings;
   random: RandomSource;
   method?: HearingSearchMethod;
+  joint?: { readonly field: JointListeningField; readonly frequencyHz: number };
 }): ThresholdSearch {
   const settings = validateSearchSettings(options.settings);
   const { random } = options;
@@ -54,15 +60,36 @@ export function createThresholdSearch(options: {
   }
 
   const method = options.method ?? "staircase";
-  const createSearch = {
-    staircase: createEarSearch,
-    quick: createQuickEarSearch,
-    adaptive: createAdaptiveEarSearch,
-  }[method];
-  const ears: Readonly<Record<Ear, EarSearch>> = Object.freeze({
-    left: createSearch("left", settings),
-    right: createSearch("right", settings),
-  });
+  const joint =
+    method === "joint-v1"
+      ? (options.joint ?? {
+          field: createJointListeningField([1000]),
+          frequencyHz: 1000,
+        })
+      : undefined;
+  const jointEars = joint && {
+    left: createJointEarSearch(
+      "left",
+      settings,
+      joint.field,
+      joint.frequencyHz,
+    ),
+    right: createJointEarSearch(
+      "right",
+      settings,
+      joint.field,
+      joint.frequencyHz,
+    ),
+  };
+  const createLegacyEar = (ear: Ear) => {
+    if (method === "staircase") return createEarSearch(ear, settings);
+    if (method === "quick") return createQuickEarSearch(ear, settings);
+    return createAdaptiveEarSearch(ear, settings);
+  };
+  const ears: Readonly<Record<Ear, EarSearch>> = jointEars ?? {
+    left: createLegacyEar("left"),
+    right: createLegacyEar("right"),
+  };
   const schedule = createNoSoundSchedule(settings);
   const records: TrialRecord[] = [];
   let noSoundTrialCount = 0;
@@ -148,7 +175,7 @@ export function createThresholdSearch(options: {
         return noSoundStep("search");
       }
       const earSearch =
-        searching.length === 1
+        searching.length === 1 || jointEars
           ? searching[0]
           : searching[Math.floor(random.next() * searching.length)]; // draw 2
       const { levelDb, direction } = earSearch.next();
@@ -180,6 +207,27 @@ export function createThresholdSearch(options: {
 
   return Object.freeze({
     current: (): SearchStep => step,
+    ...(jointEars
+      ? {
+          jointProbes: () =>
+            step.kind === "trial" && step.trial.kind === "sound"
+              ? earOrder
+                  .filter((ear) => jointEars[ear].isSearching())
+                  .map((ear) => jointEars[ear].offer())
+              : [],
+          chooseJointProbe(probe: JointProbe) {
+            if (step.kind !== "trial" || step.trial.kind !== "sound")
+              throw new Error("No sound is waiting.");
+            const next = jointEars[probe.ear].next();
+            if (next.levelDb !== probe.levelDb)
+              throw new Error("Stale listening probe.");
+            step = Object.freeze({
+              kind: "trial",
+              trial: Object.freeze({ ...step.trial, ear: probe.ear, ...next }),
+            });
+          },
+        }
+      : {}),
 
     earEstimate: (ear: Ear): number | null => {
       if (step.kind === "finished") {
@@ -253,13 +301,23 @@ export function createThresholdSearch(options: {
       if (trial.kind === "sound") {
         const soundOutcome = outcome as SoundOutcome;
         records.push(Object.freeze({ trial, response, outcome: soundOutcome }));
-        ears[trial.ear].record(soundOutcome, grade, evidence);
+        if (jointEars) {
+          jointEars[trial.ear].recordAt(
+            trial.levelDb,
+            soundOutcome,
+            grade,
+            evidence,
+          );
+        } else {
+          ears[trial.ear].record(soundOutcome, grade, evidence);
+        }
         soundTrialCount += 1;
       } else {
         const noSoundOutcome = outcome as NoSoundOutcome;
         records.push(
           Object.freeze({ trial, response, outcome: noSoundOutcome }),
         );
+        joint?.field.silence(response);
         noSoundTrialCount += 1;
       }
       step = makeNextStep();

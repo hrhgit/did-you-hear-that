@@ -60,4 +60,4 @@ Acceptance criteria use EARS notation.
 ## R6 What may be said
 
 1. THE three traits SHALL be about the headphones and the device at this volume, never about the visitor's hearing, and SHALL use none of the banned words of `wording.md`.
-2. THE result SHALL show the traits as one compact row each, under the picture.
+2. THE result SHALL show the traits as one compact row each, under the picture. Superseded on 2026-11-26 (result-curve design.md "One chart for everything measured"): they are drawn in the chart's key and the quiet cut as a line in its sky; the rows are kept for screen readers.

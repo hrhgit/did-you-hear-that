@@ -79,7 +79,12 @@ export function startVisit(
     view,
     page,
     result: resultView,
-    caption: createCaption(view, page.caption, page.captionNote),
+    caption: createCaption(
+      view,
+      page.caption,
+      page.captionNote,
+      page.captionSpoken,
+    ),
   });
 
   // The stop control is wired before anything that can start a sound.
