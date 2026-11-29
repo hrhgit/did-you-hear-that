@@ -11,6 +11,7 @@ const pendingPrefix = "did-you-hear-that:pending-event:";
  * then it stays in this origin's outbox, including across reloads and tabs. */
 export function createLiveVisitJournal(view: Window & typeof globalThis) {
   const pending = new Map<string, JournalEntry>();
+  const inFlight = new Set<string>();
   let sending = false;
   let retry: number | undefined;
   let retryMs = 1000;
@@ -39,34 +40,49 @@ export function createLiveVisitJournal(view: Window & typeof globalThis) {
   } catch {
     // The live request still works when browser storage is unavailable.
   }
+  function scheduleRetry() {
+    if (retry !== undefined) return;
+    retry = view.setTimeout(() => {
+      retry = undefined;
+      void flush();
+    }, retryMs);
+    retryMs = Math.min(retryMs * 2, 30000);
+  }
+  async function postEntry(
+    key: string,
+    entry: JournalEntry,
+    keepalive: boolean,
+  ) {
+    inFlight.add(key);
+    try {
+      const response = await view.fetch("/__dev-visit-log?kind=event", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(entry),
+        keepalive,
+      });
+      if (response.status !== 204) throw new Error(String(response.status));
+      pending.delete(key);
+      retryMs = 1000;
+      try {
+        storage?.removeItem(key);
+      } catch {
+        /* Already acknowledged. */
+      }
+    } finally {
+      inFlight.delete(key);
+    }
+  }
   async function flush() {
     if (sending || retry !== undefined || !pending.size) return;
     sending = true;
     try {
       for (const [key, entry] of pending) {
-        const response = await view.fetch("/__dev-visit-log?kind=event", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(entry),
-          keepalive: entry.kind === "pageHiddenOrLeft",
-        });
-        if (response.status !== 204) throw new Error(String(response.status));
-        pending.delete(key);
-        try {
-          storage?.removeItem(key);
-        } catch {
-          /* Already acknowledged. */
-        }
+        if (inFlight.has(key)) continue;
+        await postEntry(key, entry, entry.kind === "pageHiddenOrLeft");
       }
-      retryMs = 1000;
     } catch {
-      if (retry === undefined) {
-        retry = view.setTimeout(() => {
-          retry = undefined;
-          void flush();
-        }, retryMs);
-        retryMs = Math.min(retryMs * 2, 30000);
-      }
+      scheduleRetry();
     } finally {
       sending = false;
     }
@@ -87,6 +103,12 @@ export function createLiveVisitJournal(view: Window & typeof globalThis) {
       storage?.setItem(key, JSON.stringify(entry));
     } catch {
       /* Keep sending from memory. */
+    }
+    if (kind === "pageHiddenOrLeft") {
+      void postEntry(key, entry, true).catch(() => {
+        scheduleRetry();
+      });
+      return;
     }
     void flush();
   }

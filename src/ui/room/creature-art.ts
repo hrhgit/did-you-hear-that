@@ -19,11 +19,21 @@ export function canPaint(doc: Document): boolean {
 
 /** Every portrait on the page, painted again on one shared frame clock. */
 const portraits = new Set<HTMLCanvasElement>();
-const seenConnected = new WeakSet<HTMLCanvasElement>();
+const seenInTick = new WeakSet<HTMLCanvasElement>();
 const staticKey = new WeakMap<HTMLCanvasElement, string>();
 const watchedWindows = new WeakSet<Window>();
 const observers = new WeakMap<Window, ResizeObserver>();
 let ticking = false;
+
+function dropPortrait(canvas: HTMLCanvasElement): void {
+  portraits.delete(canvas);
+  staticKey.delete(canvas);
+  seenInTick.delete(canvas);
+  const view = canvas.ownerDocument.defaultView;
+  if (view !== null) {
+    observers.get(view)?.unobserve(canvas);
+  }
+}
 
 function ensureTicking(view: Window | null | undefined): void {
   if (
@@ -136,15 +146,12 @@ function tick(nowMs: number): void {
       firstView = view;
     }
     if (canvas.isConnected) {
-      seenConnected.add(canvas);
-    } else if (seenConnected.has(canvas)) {
-      portraits.delete(canvas);
-      staticKey.delete(canvas);
-      if (view !== null) {
-        observers.get(view)?.unobserve(canvas);
-      }
+      seenInTick.add(canvas);
+    } else if (seenInTick.has(canvas)) {
+      dropPortrait(canvas);
       continue;
     } else {
+      seenInTick.add(canvas);
       keepTicking = true;
       continue;
     }
@@ -213,12 +220,7 @@ export function setCreatureMood(art: Element, mood: CreatureMood): void {
 export function forgetLostPortraits(): void {
   for (const canvas of portraits) {
     if (!canvas.isConnected) {
-      portraits.delete(canvas);
-      staticKey.delete(canvas);
-      const view = canvas.ownerDocument.defaultView;
-      if (view !== null) {
-        observers.get(view)?.unobserve(canvas);
-      }
+      dropPortrait(canvas);
     }
   }
 }
