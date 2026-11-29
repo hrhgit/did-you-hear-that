@@ -28,11 +28,15 @@ export function joinSwapButtons(
   backIsMeant: () => boolean,
   actions: SwapButtonActions,
 ): void {
+  const swapAnswerButtons = Object.values(page.swap.answerButtons);
   page.swap.primaryButton.addEventListener("click", () => {
     const action = current()?.swap?.primary?.action;
     if (action === "confirmSwap") {
       actions.confirmSwap();
     } else if (action === "playSwapCheck") {
+      for (const button of swapAnswerButtons) {
+        delete button.dataset.selected;
+      }
       actions.playSwapCheck();
     } else if (action === "startSwappedRoom") {
       actions.startSwappedRoom();
@@ -41,6 +45,10 @@ export function joinSwapButtons(
   for (const [answer, button] of Object.entries(page.swap.answerButtons)) {
     button.addEventListener("click", () => {
       if (current()?.swap?.check?.awaitingAnswer === true) {
+        for (const sibling of swapAnswerButtons) {
+          delete sibling.dataset.selected;
+        }
+        button.dataset.selected = "true";
         actions.answerSwapCheck(answer as CheckAnswer);
       }
     });

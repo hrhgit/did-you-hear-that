@@ -13,12 +13,14 @@ interface WingSpec {
   readonly levelDb?: number;
   readonly range?: { lowDb: number; highDb: number };
   readonly earlierDb?: number;
+  readonly caughtFloorDb?: number;
 }
 
 const wing = (ear: "left" | "right", spec: WingSpec): PictureWing =>
   ({
     ear,
     state: spec.state,
+    caughtFloorDb: spec.caughtFloorDb,
     ...(spec.levelDb === undefined ? {} : { levelDb: spec.levelDb }),
     ...(spec.range === undefined ? {} : { range: spec.range }),
     earlier:
@@ -65,6 +67,15 @@ describe("resultCurve", () => {
     expect(curve?.columns.map((column) => column.frequencyHz)).toEqual([
       250, 1000, 4000,
     ]);
+  });
+
+  it("stretches the sky to reach a level drawn beside the curves", () => {
+    const picture = pictureOf([
+      floor("cellar", 250, found(-20), found(-22)),
+      floor("stairs", 1000, found(-24), found(-21)),
+    ]);
+    expect(resultCurve(picture).bottomDb).toBe(-30);
+    expect(resultCurve(picture, [-47]).bottomDb).toBe(-50);
   });
 
   it("is drawn even with no level found, over a plain span", () => {
@@ -114,6 +125,18 @@ describe("resultCurve", () => {
       ["betterThanFloor", null],
       ["found", -31.4],
     ]);
+  });
+
+  it("includes the recorded limit on the scale without joining it to estimated levels", () => {
+    const atLimit = { state: "betterThanFloor", caughtFloorDb: -40 } as const;
+    const curve = resultCurve(
+      pictureOf([floor("cellar", 500, atLimit, found(-17))]),
+    );
+    expect(curve.bottomDb).toBe(-40);
+    expect(curve.columns[0]?.left).toMatchObject({
+      levelDb: null,
+      caughtFloorDb: -40,
+    });
   });
 
   it("passes the range and the earlier level through, and spans them all", () => {

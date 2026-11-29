@@ -31,6 +31,7 @@ export const roomCopy = Object.freeze({
   stopButton: "Stop and leave",
   pauseButton: "Pause",
   goOnButton: "Go on",
+  timeLeftLabel: "Time left in the room",
 });
 
 function requireFrequency(frequencyHz: number): void {

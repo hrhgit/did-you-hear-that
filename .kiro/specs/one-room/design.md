@@ -334,11 +334,11 @@ The visit has all five. (An earlier quick visit of Murmur, Scritch and Squeak wa
 | The roll call, while a creature is practised | The creature with its introduction: in the doorway of the side its practice sound comes from while that sound plays, and at the exact middle of the room between sounds. While its practice sound plays, the line that a sound is playing. | Practice counts for nothing, and the line names no side; the doorway shows the side only while its sound plays (product.md, the exception for practice). |
 | A practice sound is caught | Rings at the doorway of the side answered, a hop, and "That was Squeak." | The answer has been given. |
 | The counting, between decisions | Nobody. The doorways are empty, the cards stand still. | |
-| A counted sound is caught | Its creature in the doorway of its side, lit, with rings. Its card lights and counts. The line of the catch. | The trial is scored. |
+| A counted sound is caught | Its creature in the doorway of its side, lit, with rings. Its card flashes in the creature's colour, its portrait jumps once and its badge counts. The line of the catch. | The trial is scored. |
 | A counted sound went by, or the other side was answered | The outline of its creature leaving through the doorway of its side, and the line. | The trial is scored and its window is over. |
 | An answer when no sound was made | The fixed line "I made no sound that time." No creature. | No creature made a sound. |
 | A turn with no sound, unanswered | Nothing at all. | The page must not mark a silent turn. |
-| A search ends | The card shows the creature asleep and "Gone home". A second line says where it went. | It follows the last scored trial of that search. |
+| A search ends | The card shows the creature asleep, grey and dim, with a small headstone, and its badge says "Gone home". A second line says where it went. | It follows the last scored trial of that search. |
 
 The page draws all of this from `trialScored`, `practiceSoundScored` and `roomFinished`, and the flow emits each of those in the moment it scores and not before. So a counted creature cannot be drawn before its trial is decided.
 
@@ -354,14 +354,16 @@ Every string is in `src/copy`. New, in `creature-copy.ts`:
 | `rollCallCopy` | Heading "Meet them". "Each one makes its sound once in each ear, loud enough to hear easily." "Answer which side it came from. Nothing counts yet." When it counts: "Now it counts. They take turns in no order, and some turns make no sound at all." "The bars beside each one show your quietest catch on each side." |
 | `rollCallCaughtLine` | "That was Squeak." |
 | `rollCallNotHeardLines` | "Not caught, even a little louder: Thump on your left and Squeak on either side." "Check that the earpieces are in and that the volume is where you set it." "Start counting goes on anyway; a sound you cannot hear here will show as louder than this house can play. Try again plays those sounds once more." |
-| `creatureCaughtLine` | "You caught Tink on your right. 2 kHz, 20 dB quieter than your calibration." |
-| `creatureSlippedLine` | "Scritch went by on your left." |
-| `creatureOtherSideLine` | "That was Murmur, on your right." |
+| `creatureCaughtLine` | "Tink: 2 kHz, 20 dB quieter than your calibration." The side is in the doorway, not the line. |
+| `creatureCaughtSpokenLine` | "You caught Tink on your right. 2 kHz, 20 dB quieter than your calibration." Read by a screen reader in place of the short line. |
+| `creatureSlippedLine` | "Scritch got away. Scritch-scritch." |
+| `creatureSlippedSpokenLine` | "Scritch got away on your left. Scritch-scritch." Read by a screen reader in place of the short line. |
+| `creatureOtherSideLine` | "Other door: Murmur was on your right. Ooo-ooh." |
 | `creatureGoneLine` | "Squeak has gone back to the attic." |
 | `stillAboutLine` | "3 still about", "All gone home" |
 | `creatureCaughtCountLine` | "4 caught" |
 | `creatureCardLabel` | "Squeak, the bat from the attic. 4 caught. …" with the quietest catch on each side in words. |
-| `oneRoomCopy` | The label of the picture, "A dark room with a door at each side, lit by your lantern"; the label of the cards, "Who is in the room"; "Gone home"; the marks "L" and "R". |
+| `oneRoomCopy` | The label of the picture, "A dark room with a door at each side, lit by your lantern"; the label of the cards, "Who is in the room"; "Gone home"; the listening records of a pause: "Choose a creature to see its quietest catch on each side.", "Quietest catch", "Louder", "Quieter" and the marks "Left" and "Right". |
 
 Changed (D14):
 
@@ -405,10 +407,10 @@ export interface RoomScene {
 
 ### The cards
 
-`buildCreatureShelf` gives the row along the floor, one card for each creature of `snapshot.room.creatures`, in visit order. A card shows the creature's drawing, its name, "N caught", and a bar at each side marked "L" and "R". A bar's height is where that creature's quietest catch on that side stands between the top and the floor of its own search. Once the search has ended the card shows the creature asleep and "Gone home".
+`buildCreatureShelf` gives the row along the floor, one card for each creature of `snapshot.room.creatures`, in visit order. A card shows the creature's drawing on a disc of moonlight with a glow in its own colour, so that the dark ones show against the floor, its name, and a small badge at the corner of the portrait with "N caught". Once the search has ended the card shows the creature asleep, grey and dim, with a small headstone, and the badge says "Gone home"; no light stays on it.
 
-- A card flashes softly when its creature was caught (`flash(id)`).
-- The two bars of one card can be set against each other: that is the left ear against the right on one floor, which the product may claim. Nothing joins one card to another, and the cards are not drawn on one scale (D11).
+- A card has three looks, each its own (changed on 2026-11-28 at the owner's request). At the roll call the card of the one making its sound has a soft lamp-light that breathes. When its creature was caught (`flash(id)`) the card flashes in the creature's own colour, the portrait jumps once, and the badge jumps when its count goes up. While the visit is paused the chosen card has a thin line under it. No frame stays on a card. With less motion only the fades are left, none shorter than a fifth of a second (audio-safety rule 9).
+- The listening records are not shown while a room counts (changed on 2026-11-28 at the owner's request, D11). A pause of a room that counts brings the cards up over the notice, in full light, and offers the records: nothing is chosen until the visitor chooses a card, and the row says how ("Choose a creature to see its quietest catch on each side."). The chosen creature's quietest catch on each side is shown under the row, between "Louder" and "Quieter", marked "Left" and "Right": where it stands between the top and the floor of that creature's own search. The two marks can be set against each other: that is the left ear against the right on one floor, which the product may claim. Only one creature is shown at a time, and nothing joins one creature to another (D11). The result page keeps its own picture of the records.
 - During the roll call a card shows the creature's introduction as its label and no count.
 - Each card has a label for a visitor who cannot see it (`creatureCardLabel`).
 
@@ -621,7 +623,6 @@ Rule 4 gains the restatement of D4 for a room in which several sounds take turns
 
 ## What this spec leaves to other specs
 
-- The no-headphone replay (brief 09) will draw a recorded visit. A recorded one-room visit is a log like any other, with the turns in the order of its trials.
 - The last door (brief 11) and the robot module (brief 10) are untouched.
 - The result picture still draws five floors of a house. Whether it should draw the creatures is a question for the result page, not for this spec.
 - The video and the submission text. The creatures and the room are what a viewer sees; the disclosure of how the code was written is Q22.
@@ -696,7 +697,7 @@ Each decision below that had more than one option was made by the owner's coordi
 
 **D10. The screen is one room with a doorway at each side, and the creature of a counted sound is shown only after its trial is scored** (Q10).
 
-**D11. A card shows a count and a bar for each side on the scale of its own search. Nothing compares creatures, and the line of the room's quietest catch is removed** (Q11).
+**D11. A card shows a count. The quietest catch on each side, on the scale of that creature's own search, is shown for one chosen creature at a time, and only while a room that counts is paused. Nothing compares creatures, and the line of the room's quietest catch is removed** (Q11). Changed on 2026-11-28 at the owner's request: in play the records only drew the eye from the listening, so the cards keep the count alone until a pause.
 
 **D12. The snapshot of the room says `together`, and together the bar says how many creatures are still about** (Q12).
 

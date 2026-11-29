@@ -51,7 +51,12 @@
     border-color 0.3s ease,
     box-shadow 0.3s ease,
     background-color 0.3s ease,
-    color 0.3s ease;
+    color 0.3s ease,
+    transform 0.15s ease;
+}
+
+.visit-button:active:not(:disabled) {
+  transform: scale(0.985);
 }
 
 .visit-button:hover,
@@ -83,14 +88,12 @@
     0 0 1.6rem rgb(245 140 30 / 0.5);
 }
 
-.visit-button:focus-visible,
-.visit-answer:focus-visible .visit-answer-hint {
+.visit-button:focus-visible {
   outline: 2px solid var(--color-lamp);
   outline-offset: 0.3rem;
 }
 
-.visit-button:disabled,
-.visit-button[aria-disabled="true"] {
+.visit-button:disabled {
   border-style: dashed;
   border-color: var(--color-graphite-faint);
   background: rgb(14 10 24 / 0.6);
@@ -104,8 +107,8 @@
  * Its rim comes back under the pointer or the keyboard, and the hit area stays the same size.
  */
 .visit-button-quiet {
-  border-color: transparent;
-  background: none;
+  border-color: rgb(255 214 160 / 0.18);
+  background: rgb(20 14 34 / 0.35);
   box-shadow: none;
   color: var(--color-graphite);
 }
@@ -113,6 +116,7 @@
 .visit-button-quiet:hover,
 .visit-button-quiet:focus-visible {
   border-color: var(--panel-line-strong);
+  background: rgb(32 22 52 / 0.52);
   box-shadow: none;
   color: var(--color-moonlight);
 }
@@ -159,10 +163,6 @@
   --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 4.8' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
-.visit-button[data-icon="lock"] {
-  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='7' width='10' height='7.5' rx='1.5'/%3E%3Cpath d='M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E");
-}
-
 .visit-button[data-icon="door"] {
   --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 14.5V6a4.5 4.5 0 0 1 9 0v8.5z' fill='none' stroke='black' stroke-width='1.5'/%3E%3Ccircle cx='10' cy='9.5' r='1'/%3E%3C/svg%3E");
 }
@@ -198,6 +198,13 @@
   backdrop-filter: blur(4px);
 }
 
+@media (pointer: coarse), (max-width: 40rem) {
+  .visit-stop {
+    min-height: 2.35rem;
+    padding: 0.3rem 0.85rem;
+  }
+}
+
 .visit-stop[data-icon] {
   padding-left: 2.15rem;
 }
@@ -221,11 +228,27 @@
   font-style: italic;
 }
 
-.visit-room-progress {
+.visit-room-progress,
+.visit-room-time {
   display: block;
   color: var(--color-graphite);
   font-size: 0.875rem;
   font-variant-numeric: lining-nums tabular-nums;
+}
+
+.visit-bar > .visit-room-time {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: clamp(0.75rem, 3vw, 2rem);
+  line-height: 1.25;
+  pointer-events: none;
+}
+
+@media (max-width: 40rem) and (orientation: portrait) {
+  .visit-bar > .visit-room-time {
+    top: calc(100% + 2rem);
+    left: 0.75rem;
+  }
 }
 
 /* The two answers: the left and right halves of the screen. */
@@ -268,9 +291,38 @@
   }
 }
 
+.visit-answer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+.visit-answer-left::before {
+  background: linear-gradient(90deg, rgb(243 181 98 / 0.16), transparent 28%);
+}
+
+.visit-answer-right::before {
+  background: linear-gradient(270deg, rgb(243 181 98 / 0.16), transparent 28%);
+}
+
+.visit-answer[data-pressed="true"]::before,
+.visit-answer:active::before {
+  opacity: 1;
+}
+
 .visit-answer[data-pressed="true"] .visit-answer-hint,
 .visit-answer:active .visit-answer-hint {
+  border-color: rgb(243 181 98 / 0.65);
+  background: rgb(214 110 22 / 0.2);
   color: var(--color-moonlight);
+}
+
+.visit-answer:focus-visible .visit-answer-hint {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 /* The rest between two rooms lies over the foot of the room, where the caption and the cards are. */
@@ -656,13 +708,17 @@ p.visit-status {
   }
 }
 
-@media (pointer: coarse) {
+@media (pointer: coarse), (max-width: 40rem) and (orientation: portrait) {
   .visit-keycaps {
     display: none;
   }
 
   .visit-half {
     justify-content: center;
+  }
+
+  .visit-sheet .visit-answer-guide p.visit-touch-line {
+    display: block;
   }
 }
 
@@ -905,6 +961,35 @@ p.visit-swap-turn-back {
   opacity: 0.45;
 }
 
+.visit-tiles[data-awaiting="true"] .visit-tile:enabled {
+  border-color: rgb(255 208 140 / 0.52);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .visit-tiles[data-awaiting="true"] .visit-tile:enabled:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.visit-tile[data-selected="true"],
+.visit-tile:disabled[data-selected="true"] {
+  border-style: solid;
+  border-color: var(--color-lamp);
+  background: linear-gradient(
+    180deg,
+    rgb(214 110 22 / 0.24),
+    rgb(34 22 52 / 0.85)
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 230 180 / 0.16),
+    0 0 0.85rem rgb(245 140 30 / 0.22);
+  color: var(--color-hud);
+}
+
+.visit-tile:disabled[data-selected="true"]::before {
+  opacity: 1;
+}
+
 .visit-tile[data-answer="left"] {
   --tile-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 34'%3E%3Cpath d='M8 20v-4a12 12 0 0 1 24 0v4' fill='none' stroke='%23ece4d6' stroke-width='2' stroke-linecap='round'/%3E%3Crect x='3' y='17' width='9' height='14' rx='3.5' fill='%23f59e0b' stroke='%23fde68a' stroke-width='1.5'/%3E%3Crect x='28' y='17' width='9' height='14' rx='3.5' fill='none' stroke='%239a90ad' stroke-width='1.5'/%3E%3C/svg%3E");
 }
@@ -970,21 +1055,22 @@ p.visit-swap-turn-back {
 
 /* What to do first: a drawn headphones mark and the line, with no frame around them. */
 .visit-sheet-front p.visit-front-lead {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  max-width: none;
+  display: block;
+  max-width: min(100%, 34rem);
   margin-bottom: 0.4rem;
   color: var(--color-hud);
   font-size: clamp(1.0625rem, 0.98rem + 0.4vw, 1.25rem);
-  line-height: 1.3;
-  text-align: left;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
 }
 
 .visit-headphones-mark {
-  flex: none;
-  width: 1.5rem;
-  height: 1.3rem;
+  display: inline-block;
+  width: 1.4rem;
+  height: 1.2rem;
+  margin-inline-end: 0.45rem;
+  vertical-align: -0.18em;
   background: var(--color-ember);
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 34'%3E%3Cpath d='M8 20v-4a12 12 0 0 1 24 0v4' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='3' y='17' width='9' height='14' rx='3.5'/%3E%3Crect x='28' y='17' width='9' height='14' rx='3.5'/%3E%3C/svg%3E")
     center / contain no-repeat;
@@ -1046,6 +1132,13 @@ p.visit-swap-turn-back {
   position: relative;
   width: 100%;
   min-height: 0;
+  transition: transform 0.3s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .visit-roster-card:hover .visit-roster-portrait {
+    transform: translateY(-0.35rem);
+  }
 }
 
 /* The creature's shadow on the grass. */
@@ -1077,10 +1170,7 @@ p.visit-swap-turn-back {
   white-space: nowrap;
 }
 
-/*
- * The way in is a wooden sign nailed up in the yard, with its words painted on it. The replay,
- * which is not open yet, is a line of small words under it.
- */
+/* The way in is a wooden sign nailed up in the yard, with its words painted on it. */
 .visit-sheet-front .visit-controls-stacked {
   flex-direction: column;
   align-items: center;
@@ -1114,6 +1204,10 @@ p.visit-swap-turn-back {
   transform: rotate(-0.5deg) scale(1.03);
 }
 
+.visit-sheet-front .visit-controls-stacked .visit-button-lit:active {
+  transform: rotate(0deg) scale(0.985);
+}
+
 .visit-sheet-front .visit-controls-stacked .visit-button-lit::before {
   content: none;
 }
@@ -1125,41 +1219,6 @@ p.visit-swap-turn-back {
   margin-top: 0;
   color: var(--color-candle);
   font-size: 0.875rem;
-}
-
-.visit-sheet-front .visit-controls-stacked .visit-button-quiet {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.4rem;
-  width: auto;
-  min-height: 2.75rem;
-  padding: 0.5rem 0.75rem 0.5rem 2.1rem;
-  border: 0;
-  background: none;
-  font-size: 0.9375rem;
-}
-
-.visit-sheet-front .visit-controls-stacked .visit-button-quiet::before {
-  left: 0.75rem;
-  width: 0.9rem;
-  height: 0.9rem;
-  margin-top: -0.45rem;
-}
-
-.visit-sheet-front
-  .visit-controls-stacked
-  .visit-button-quiet
-  .visit-button-note {
-  display: inline;
-  margin: 0;
-  font-size: 0.8125rem;
-}
-
-.visit-sheet-front
-  .visit-controls-stacked
-  .visit-button-quiet
-  .visit-button-note::before {
-  content: "· ";
 }
 
 .visit-sheet-front p.visit-front-privacy {
@@ -1272,12 +1331,8 @@ p.visit-swap-turn-back {
     --visit-fade: 0.4s;
   }
 
-  .visit-meter-fill,
-  .visit-meter-mark {
-    transition: none;
-  }
-
-  .visit-sheet-front .visit-controls-stacked .visit-button-lit {
+  .visit-sheet-front .visit-controls-stacked .visit-button-lit,
+  .visit-roster-portrait {
     transition: none;
   }
 }

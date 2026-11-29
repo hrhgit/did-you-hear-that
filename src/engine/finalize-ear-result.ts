@@ -48,6 +48,7 @@ export function finalizeEarResult(input: {
   if (
     ending.kind === "unconfirmed" ||
     (input.method !== "adaptive" &&
+      input.method !== "joint-v1" &&
       referenceDb !== undefined &&
       presentations.some(
         (presentation) =>

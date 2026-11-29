@@ -43,18 +43,20 @@ export interface VisitPage {
   readonly room: HTMLElement;
   readonly roomName: HTMLElement;
   readonly roomProgress: HTMLElement;
+  readonly roomTime: HTMLElement;
   readonly answerButtons: Readonly<Record<"left" | "right", HTMLButtonElement>>;
+  /** The line under the room, for the eye. A screen reader hears `captionSpoken` instead. */
   readonly caption: HTMLElement;
   /** A second line under the caption, for a creature that has gone home. */
   readonly captionNote: HTMLElement;
+  /** What a screen reader hears of the line under the room, in full, and out of sight. */
+  readonly captionSpoken: HTMLElement;
   /** The rest between two rooms: a line and a button, where the caption is. */
   readonly rest: HTMLElement;
   readonly restLine: HTMLElement;
   readonly restButton: HTMLButtonElement;
   readonly frontDoor: Sheet & {
-    readonly choiceButtons: Readonly<
-      Record<"full" | "replay", HTMLButtonElement>
-    >;
+    readonly choiceButtons: Readonly<Record<"full", HTMLButtonElement>>;
     readonly statusLine: HTMLElement;
   };
   readonly headphoneCheck: Sheet & {
@@ -67,7 +69,10 @@ export interface VisitPage {
     readonly judgementLine: HTMLElement;
     readonly goOnButton: HTMLButtonElement;
   };
-  readonly rules: Sheet & { readonly enterButton: HTMLButtonElement };
+  readonly rules: Sheet & {
+    readonly enterButton: HTMLButtonElement;
+    readonly skipPracticeButton: HTMLButtonElement;
+  };
   readonly notice: Sheet & {
     readonly line: HTMLElement;
     /** Holds one paragraph for each line said after the first. */
@@ -236,10 +241,19 @@ export function buildVisitPage(
   const roomProgress = make("span", "visit-room-progress");
   const room = make("p", "visit-room", [roomName, roomProgress]);
   room.hidden = true;
+  const roomTime = make("span", "visit-room-time");
+  roomTime.setAttribute("role", "timer");
+  roomTime.setAttribute("aria-label", roomCopy.timeLeftLabel);
+  roomTime.hidden = true;
   const pauseButton = button(roomCopy.pauseButton, "visit-stop");
   pauseButton.dataset.icon = "pause";
   pauseButton.hidden = true;
-  const bar = make("div", "visit-bar", [stopButton, pauseButton, room]);
+  const bar = make("div", "visit-bar", [
+    stopButton,
+    pauseButton,
+    room,
+    roomTime,
+  ]);
 
   // The room and the cards of who is in it.
   const scene = buildRoomScene(doc, {
@@ -252,7 +266,7 @@ export function buildVisitPage(
   });
   const shelf = buildCreatureShelf(doc, {
     label: oneRoomCopy.shelfLabel,
-    sideMarks: oneRoomCopy.sideMarks,
+    ...oneRoomCopy.listeningRecord,
   });
 
   // The answers.
@@ -272,9 +286,12 @@ export function buildVisitPage(
   };
   const answerButtons = { left: answer("left"), right: answer("right") };
 
+  // The line is for the eye. The full sentence is said out of sight, by the spoken line.
   const caption = make("p", "visit-caption");
-  caption.setAttribute("role", "status");
-  caption.setAttribute("aria-live", "polite");
+  caption.setAttribute("aria-hidden", "true");
+  const captionSpoken = make("p", "visit-spoken");
+  captionSpoken.setAttribute("role", "status");
+  captionSpoken.setAttribute("aria-live", "polite");
   // A second line, for the one time something more happened than a sound: a creature went home.
   const captionNote = make("p", "visit-caption-note");
   captionNote.setAttribute("role", "status");
@@ -282,6 +299,7 @@ export function buildVisitPage(
   const captionBlock = make("div", "visit-caption-block", [
     caption,
     captionNote,
+    captionSpoken,
   ]);
 
   const restLine = make("p", "visit-rest-line visit-voice");
@@ -296,16 +314,8 @@ export function buildVisitPage(
       "visit-button-lit",
       frontDoorCopy.choices.full.note,
     ),
-    replay: button(
-      frontDoorCopy.choices.replay.button,
-      "visit-button-quiet",
-      frontDoorCopy.choices.replay.note,
-    ),
   };
-  // The replay has its own spec. Until it is built its door stays shut, but can still be read.
-  choiceButtons.replay.setAttribute("aria-disabled", "true");
   choiceButtons.full.dataset.icon = "door";
-  choiceButtons.replay.dataset.icon = "lock";
   const choices = controls(
     Object.values(choiceButtons),
     "visit-controls-stacked",
@@ -397,6 +407,10 @@ export function buildVisitPage(
   const rulesHeading = heading(rulesCopy.heading);
   const enterButton = button(rulesCopy.enterButton, "visit-button-lit");
   enterButton.dataset.icon = "door";
+  const skipPracticeButton = button(
+    rulesCopy.skipPracticeButton,
+    "visit-button-quiet",
+  );
   // How to answer: the two halves of the screen, each with its keys drawn as key caps. The caps
   // are a picture of the keyboard line, so the line is read out and not shown beside them; the
   // line about touching is shown where there is a screen to touch (`visit.css`).
@@ -430,7 +444,7 @@ export function buildVisitPage(
         ),
       ),
       answerGuide,
-      controls([enterButton]),
+      controls([enterButton, skipPracticeButton]),
     ]),
     1,
   );
@@ -602,9 +616,11 @@ export function buildVisitPage(
     room,
     roomName,
     roomProgress,
+    roomTime,
     answerButtons,
     caption,
     captionNote,
+    captionSpoken,
     rest,
     restLine,
     restButton,
@@ -626,7 +642,12 @@ export function buildVisitPage(
       judgementLine,
       goOnButton: checkGoOnButton,
     },
-    rules: { element: rules, heading: rulesHeading, enterButton },
+    rules: {
+      element: rules,
+      heading: rulesHeading,
+      enterButton,
+      skipPracticeButton,
+    },
     notice: {
       element: notice,
       heading: noticeHeading,

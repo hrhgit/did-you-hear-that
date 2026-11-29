@@ -177,7 +177,9 @@ describe("fine level estimate", () => {
       seed: 2226431291,
     });
     expect(trials.at(-1)?.levelDb).toBe(floorDb);
-    expect(trials.at(-2)?.levelDb).toBeGreaterThanOrEqual(
+    const firstFloor = trials.findIndex((trial) => trial.levelDb === floorDb);
+    expect(firstFloor).toBeGreaterThan(0);
+    expect(trials[firstFloor - 1]?.levelDb).toBeGreaterThanOrEqual(
       floorDb + model.minDropDb,
     );
   });

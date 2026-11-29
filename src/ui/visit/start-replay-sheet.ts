@@ -57,7 +57,12 @@ function startReplaySheet(
     view,
     page,
     result: { element: result, heading: resultHeading },
-    caption: createCaption(view, page.caption, page.captionNote),
+    caption: createCaption(
+      view,
+      page.caption,
+      page.captionNote,
+      page.captionSpoken,
+    ),
   });
 
   const requests: string[] = [];

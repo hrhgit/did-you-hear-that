@@ -73,6 +73,8 @@ export interface RoomScene {
   readonly element: HTMLElement;
   /** Holds the last frame while the result sheet covers the room. */
   setCovered(covered: boolean): void;
+  /** Hides Jack and the strike rings when the front door sits over the yard. */
+  setFrontDoor(frontDoor: boolean): void;
   /** Who stands in plain view, or null for nobody. The one before leaves in a fade. */
   setFeatured(feature: RoomFeature | null): void;
   /** The beat the room plays, or null while none plays. Jack swells on each beat. */
@@ -264,6 +266,7 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
 
   // ─── State ─────────────────────────────────────────────────────────────────────────────
   let beat: SceneBeat | null = null;
+  let onFrontDoor = true;
   let shadows: Shadow[] = [];
   let actors: Actor[] = [];
   let particles: Particle[] = [];
@@ -279,6 +282,9 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
   let seedCount = 0;
   let comboShown = -1;
   let scoreShown: number | null = null;
+  let lastFrameMs: number | null = null;
+  let vignetteCache: { key: string; gradient: CanvasGradient } | null = null;
+  const pendingTimers = new Set<number>();
 
   const pop = (
     where: RoomSide | "centre",
@@ -363,18 +369,6 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
     }
     return true;
   };
-  if (canPaint(doc)) {
-    // Jack's painted body is drawn every frame once it has loaded; until then, as code paints it.
-    void loadJackBody(doc);
-  }
-  if (canPaint(doc) && yardBackdrop() === null) {
-    void loadYardBackdrop(doc).then((image) => {
-      if (image !== null) {
-        // The next frame lays the yard out again, with the painted night in it.
-        yard = null;
-      }
-    });
-  }
 
   // ─── Painting ──────────────────────────────────────────────────────────────────────────
   const ease = (x: number): number => 1 - (1 - x) ** 3;
@@ -407,7 +401,15 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
     }
   };
 
-  const paintFrame = (ctx: CanvasRenderingContext2D, nowMs: number): void => {
+  const paintFrame = (
+    ctx: CanvasRenderingContext2D,
+    nowMs: number,
+  ): boolean => {
+    const dt =
+      lastFrameMs === null
+        ? 1 / 60
+        : Math.min(0.05, Math.max(0, (nowMs - lastFrameMs) / 1000));
+    lastFrameMs = nowMs;
     const t = nowMs / 1000;
     const g = layout();
     const still = reducedMotion();
@@ -426,7 +428,11 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
     if (yard !== null) {
       ctx.drawImage(yard, 0, 0, width, height);
     }
-    flameShown += (flameTarget - flameShown) * 0.08;
+    if (Math.abs(flameTarget - flameShown) < 0.001) {
+      flameShown = flameTarget;
+    } else {
+      flameShown += (flameTarget - flameShown) * (1 - Math.exp(-5 * dt));
+    }
     paintFog(ctx, width, height, still ? 0 : t, flameShown);
 
     // The beat: a pulse on every beat, stronger on the first of a bar.
@@ -450,17 +456,19 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
     }
 
     // The strike marks on each side, where a turn's creature reaches Jack.
-    for (const side of ["left", "right"] as const) {
-      const x = g.strikeX(side);
-      ctx.save();
-      ctx.translate(x, g.groundY);
-      ctx.scale(1, 0.28);
-      ctx.strokeStyle = `rgba(230, 210, 255, ${String(0.16 + pulse * 0.2)})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(0, 0, g.creatureSize * 0.42, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
+    if (!onFrontDoor) {
+      for (const side of ["left", "right"] as const) {
+        const x = g.strikeX(side);
+        ctx.save();
+        ctx.translate(x, g.groundY);
+        ctx.scale(1, 0.28);
+        ctx.strokeStyle = `rgba(230, 210, 255, ${String(0.16 + pulse * 0.2)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, g.creatureSize * 0.42, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
 
     // Shadows, creeping in on the beat, and the rings that close on their off-beat.
@@ -508,19 +516,21 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
     }
 
     // Jack, between the sides.
-    const hurt = Math.max(0, 1 - (nowMs - hurtAtMs) / 700);
+    const hurt = onFrontDoor ? 0 : Math.max(0, 1 - (nowMs - hurtAtMs) / 700);
     const joy = Math.max(0, 1 - (nowMs - joyAtMs) / 600);
-    ctx.save();
-    ctx.translate(g.cx, g.groundY + g.jackSize * 0.04);
-    paintJack(ctx, g.jackSize, {
-      t: still ? 0 : t,
-      flame: flameShown,
-      hurt: still ? 0 : hurt,
-      pulse: still ? 0 : pulse,
-      candy: Math.max(0, Math.min(7, Math.ceil(flameShown * 7))),
-      joy,
-    });
-    ctx.restore();
+    if (!onFrontDoor) {
+      ctx.save();
+      ctx.translate(g.cx, g.groundY + g.jackSize * 0.04);
+      paintJack(ctx, g.jackSize, {
+        t: still ? 0 : t,
+        flame: flameShown,
+        hurt: still ? 0 : hurt,
+        pulse: still ? 0 : pulse,
+        candy: Math.max(0, Math.min(7, Math.ceil(flameShown * 7))),
+        joy,
+      });
+      ctx.restore();
+    }
 
     // Who stands in plain view.
     for (const shown of [leaving, featured]) {
@@ -701,7 +711,6 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
     }
 
     // Sparks, smoke and sweets.
-    const dt = 1 / 60;
     particles = particles.filter(
       (particle) => nowMs - particle.bornMs < particle.lifeMs,
     );
@@ -742,25 +751,46 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
     }
 
     // A dark vignette, which closes in as Jack's flame burns down.
-    const dark = ctx.createRadialGradient(
-      g.cx,
-      g.groundY - g.jackSize,
-      g.jackSize * 1.5,
-      g.cx,
-      height / 2,
-      Math.max(width, height) * 0.8,
-    );
-    dark.addColorStop(0, "rgba(0, 0, 0, 0)");
-    dark.addColorStop(
-      1,
-      `rgba(0, 0, 0, ${String(0.35 + (1 - flameShown) * 0.35)})`,
-    );
-    ctx.fillStyle = dark;
+    const flameBucket = Math.round(flameShown * 25);
+    const vKey = `${String(width)}x${String(height)}:${String(flameBucket)}`;
+    if (vignetteCache === null || vignetteCache.key !== vKey) {
+      const dark = ctx.createRadialGradient(
+        g.cx,
+        g.groundY - g.jackSize,
+        g.jackSize * 1.5,
+        g.cx,
+        height / 2,
+        Math.max(width, height) * 0.8,
+      );
+      dark.addColorStop(0, "rgba(0, 0, 0, 0)");
+      dark.addColorStop(
+        1,
+        `rgba(0, 0, 0, ${String(0.35 + (1 - flameBucket / 25) * 0.35)})`,
+      );
+      vignetteCache = { key: vKey, gradient: dark };
+    }
+    ctx.fillStyle = vignetteCache.gradient;
     ctx.fillRect(-20, -20, width + 40, height + 40);
     if (hurt > 0 && !still) {
       ctx.fillStyle = `rgba(180, 20, 30, ${String(hurt * 0.18)})`;
       ctx.fillRect(-20, -20, width + 40, height + 40);
     }
+    if (!still) {
+      return true;
+    }
+    return (
+      beat !== null ||
+      shadows.length > 0 ||
+      actors.length > 0 ||
+      particles.length > 0 ||
+      swooshes.length > 0 ||
+      ringsAt.length > 0 ||
+      leaving !== null ||
+      (featured !== null && nowMs - featured.sinceMs < 400) ||
+      Math.abs(flameTarget - flameShown) >= 0.001 ||
+      hurt > 0 ||
+      joy > 0
+    );
   };
 
   /** Whether a biting creature has turned to go. */
@@ -772,23 +802,67 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
   let covered = false;
   let frameRequested = false;
   const requestFrame = (): void => {
-    if (painting && view !== null && !covered && !frameRequested) {
+    if (
+      painting &&
+      view !== null &&
+      !covered &&
+      !frameRequested &&
+      doc.visibilityState !== "hidden"
+    ) {
       frameRequested = true;
       view.requestAnimationFrame(frame);
     }
   };
   function frame(nowMs: number): void {
     frameRequested = false;
-    if (covered) {
+    if (covered || doc.visibilityState === "hidden") {
+      lastFrameMs = null;
       return;
     }
+    let keepGoing = true;
     if (element.isConnected && resize()) {
       const ctx = canvas.getContext("2d");
       if (ctx !== null) {
-        paintFrame(ctx, nowMs);
+        keepGoing = paintFrame(ctx, nowMs);
       }
     }
-    requestFrame();
+    if (keepGoing) {
+      requestFrame();
+    } else {
+      lastFrameMs = null;
+    }
+  }
+  if (painting && view !== null) {
+    doc.addEventListener("visibilitychange", () => {
+      if (doc.visibilityState === "hidden") {
+        lastFrameMs = null;
+      } else {
+        requestFrame();
+      }
+    });
+    view.addEventListener("resize", () => {
+      requestFrame();
+    });
+    view
+      .matchMedia?.("(prefers-reduced-motion: reduce)")
+      .addEventListener?.("change", () => {
+        requestFrame();
+      });
+    // Jack's painted body is drawn once it has loaded; until then, as code paints it.
+    void loadJackBody(doc).then((image) => {
+      if (image !== null) {
+        requestFrame();
+      }
+    });
+    if (yardBackdrop() === null) {
+      void loadYardBackdrop(doc).then((image) => {
+        if (image !== null) {
+          // The next frame lays the yard out again, with the painted night in it.
+          yard = null;
+          requestFrame();
+        }
+      });
+    }
   }
   requestFrame();
 
@@ -828,6 +902,13 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
       picture.style.height = covered ? `${String(height)}px` : "";
       requestFrame();
     },
+    setFrontDoor(next) {
+      if (onFrontDoor === next) {
+        return;
+      }
+      onFrontDoor = next;
+      requestFrame();
+    },
     setFeatured(feature) {
       const key = feature === null ? null : `${feature.id}@${feature.place}`;
       const shownKey =
@@ -842,6 +923,7 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
         ) {
           featured = { ...featured, feature };
           element.dataset.sounding = String(feature.sounding);
+          requestFrame();
         }
         return;
       }
@@ -855,9 +937,11 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
       element.dataset.featured = feature === null ? "none" : feature.id;
       element.dataset.featuredPlace = feature === null ? "none" : feature.place;
       element.dataset.sounding = String(feature?.sounding ?? false);
+      requestFrame();
     },
     setBeat(next) {
       beat = next;
+      requestFrame();
     },
     setStanding(standing, warming) {
       warmUp.hidden = !warming;
@@ -905,6 +989,7 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
       flameTarget = clamp01(standing.flame);
       relit.hidden = standing.relitLine === null;
       relit.textContent = standing.relitLine ?? "";
+      requestFrame();
     },
     cue(atMs, beatMs) {
       // Both sides alike: two shadows, one seed for both, the same path mirrored.
@@ -920,6 +1005,7 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
           goneAtMs: null,
         });
       }
+      requestFrame();
     },
     caught(side, id, judgement) {
       resolveShadows(now());
@@ -959,6 +1045,7 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
           judgement === "perfect",
         );
       }
+      requestFrame();
     },
     slipped(side, id, judgement) {
       resolveShadows(now());
@@ -973,9 +1060,10 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
       const landAt = now() + biteMs * 0.18;
       hurtAtMs = landAt;
       shakeAtMs = landAt;
-      if (painting) {
+      if (painting && view !== null) {
         const g = layout();
-        view?.setTimeout(() => {
+        const timerId = view.setTimeout(() => {
+          pendingTimers.delete(timerId);
           const x = g.cx + (side === "left" ? -1 : 1) * g.jackSize * 0.4;
           burst(
             x,
@@ -997,7 +1085,9 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
             kind: "sweet",
             spin: sparks.next() * 6,
           });
+          requestFrame();
         }, biteMs * 0.18);
+        pendingTimers.add(timerId);
       }
       if (judgement !== undefined) {
         pop(
@@ -1007,6 +1097,7 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
           false,
         );
       }
+      requestFrame();
     },
     passed(judgement, side) {
       resolveShadows(now());
@@ -1016,22 +1107,26 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
         smokeAt(side);
         hurtAtMs = now();
         pop(side, words.judgementWords.trick, judgementHues.trick, false);
+        requestFrame();
         return;
       }
       smokeAt("left");
       smokeAt("right");
       pop("centre", words.judgementWords.steady, judgementHues.steady, false);
+      requestFrame();
     },
     whiff(side) {
       record("whiff", side, null);
       swooshes.push({ side, startMs: now(), hit: false });
       pop(side, words.kickAtNothingWord, judgementHues.trick, false);
+      requestFrame();
     },
     rings(side) {
       ringsAt.push({ side, startMs: now() });
       ringCount += 1;
       element.dataset.rings = String(ringCount);
       element.dataset.ringsSide = side;
+      requestFrame();
     },
     cheer() {
       if (featured !== null) {
@@ -1039,9 +1134,16 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
         joyAtMs = now();
         cheers += 1;
         element.dataset.cheers = String(cheers);
+        requestFrame();
       }
     },
     clear() {
+      if (view !== null) {
+        for (const timerId of pendingTimers) {
+          view.clearTimeout(timerId);
+        }
+      }
+      pendingTimers.clear();
       shadows = [];
       actors = [];
       particles = [];
@@ -1052,6 +1154,7 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
       for (const where of Object.values(pops)) {
         where.replaceChildren();
       }
+      requestFrame();
     },
   };
 }

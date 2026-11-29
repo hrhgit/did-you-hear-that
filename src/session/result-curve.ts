@@ -10,6 +10,7 @@ import type {
 export interface CurvePoint {
   readonly ear: Ear;
   readonly mark: WingState;
+  readonly caughtFloorDb?: number;
   /** dB relative to the calibration, for `found` only. */
   readonly levelDb: number | null;
   readonly lowDb: number | null;
@@ -49,6 +50,9 @@ function pointOf(wing: PictureWing): CurvePoint {
   return {
     ear: wing.ear,
     mark: wing.state,
+    ...(wing.caughtFloorDb === undefined
+      ? {}
+      : { caughtFloorDb: wing.caughtFloorDb }),
     levelDb: found ? (wing.levelDb ?? null) : null,
     lowDb: found ? (wing.range?.lowDb ?? null) : null,
     highDb: found ? (wing.range?.highDb ?? null) : null,
@@ -75,7 +79,11 @@ function gridOf(topDb: number, bottomDb: number): number[] {
  * result's only picture, so it is always drawn, even with no level found: then only its marks. A pure function of the picture: each point is read from its own wing, and
  * nothing here compares one pitch with another.
  */
-export function resultCurve(picture: ResultPicture): ResultCurve {
+export function resultCurve(
+  picture: ResultPicture,
+  /** Other levels the sky must reach, such as the headphones' quiet cut. */
+  alsoDrawnDb: readonly number[] = [],
+): ResultCurve {
   const columns = [...picture.floors]
     .sort((a, b) => a.room.frequencyHz - b.room.frequencyHz)
     .map((floor): CurveColumn => ({
@@ -85,13 +93,20 @@ export function resultCurve(picture: ResultPicture): ResultCurve {
       left: pointOf(floor.left),
       right: pointOf(floor.right),
     }));
-  const levels = columns.flatMap((column) =>
-    [column.left, column.right].flatMap((point) =>
-      [point.levelDb, point.lowDb, point.highDb, point.earlierDb].filter(
-        (level): level is number => level !== null,
+  const levels = [
+    ...columns.flatMap((column) =>
+      [column.left, column.right].flatMap((point) =>
+        [
+          point.levelDb,
+          point.lowDb,
+          point.highDb,
+          point.earlierDb,
+          point.caughtFloorDb ?? null,
+        ].filter((level): level is number => level !== null),
       ),
     ),
-  );
+    ...alsoDrawnDb.filter((level) => Number.isFinite(level)),
+  ];
   // With no level to draw, the sky still spans a plain stretch below the calibration.
   let topDb =
     levels.length === 0 ? emptyTopDb : Math.ceil(Math.max(...levels) / 10) * 10;

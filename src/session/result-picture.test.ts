@@ -298,11 +298,12 @@ describe("resultPicture", () => {
         ear: "left",
         state: "betterThanFloor",
         lightDepthFraction: 1,
-        line: "Quieter than this house can whisper.",
+        line: "You caught a sound 70 dB quieter than your calibration.",
+        caughtFloorDb: -70,
         reasonLine: null,
         earlier: null,
-        valueLabel: "Quieter still",
-        valueNote: "than this house can whisper",
+        valueLabel: "Caught at −70 dB",
+        valueNote: "quietest level tested, relative to your calibration",
       });
     });
 

@@ -126,8 +126,8 @@ export interface VisitArchive {
   /** Deletes every saved visit, including those that could not be read. */
   deleteAll(): DeleteOutcome;
   /**
-   * The visit log of a listed visit as JSON text, or null. For the no-headphone replay's data file
-   * (brief 09). The page need not offer it to the visitor (D26).
+   * The visit log of a listed visit as JSON text, or null. The page need not offer it to the
+   * visitor (D26).
    */
   exportVisitLog(savedVisitId: string): string | null;
 }
@@ -384,6 +384,8 @@ export interface PictureWing {
   readonly valueNote: string;
   /** The estimated range beside the level, when both ends are available. */
   readonly range?: { readonly lowDb: number; readonly highDb: number };
+  /** Level actually caught at the lower bound of this visit. */
+  readonly caughtFloorDb?: number;
   /** The found level relative to the calibration, for the curve (result-curve R1.3); found only. */
   readonly levelDb?: number;
 }

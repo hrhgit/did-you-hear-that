@@ -9,11 +9,13 @@ import {
   creatureCardLabel,
   creatureCaughtCountLine,
   creatureCaughtLine,
+  creatureCaughtSpokenLine,
   creatureCopy,
   creatureGoneLine,
   creatureIntroLine,
   creatureOtherSideLine,
   creatureSlippedLine,
+  creatureSlippedSpokenLine,
   oneRoomCopy,
   rollCallCaughtLine,
   rollCallCopy,
@@ -223,8 +225,11 @@ describe("rollCallNotHeardLines", () => {
 });
 
 describe("what the house says about a creature's sound", () => {
-  it("says who was caught, the side, the pitch and the level against the visitor's calibration", () => {
-    expect(creatureCaughtLine("attic", "left", 8000, -15)).toBe(
+  it("says who was caught, the pitch and the level against the visitor's calibration, and in full with the side for a screen reader", () => {
+    expect(creatureCaughtLine("attic", 8000, -15)).toBe(
+      "Squeak: 8 kHz, 15 dB quieter than your calibration.",
+    );
+    expect(creatureCaughtSpokenLine("attic", "left", 8000, -15)).toBe(
       "You caught Squeak on your left. 8 kHz, 15 dB quieter than your calibration.",
     );
     fc.assert(
@@ -234,22 +239,36 @@ describe("what the house says about a creature's sound", () => {
         frequencies,
         levels,
         (roomId, side, frequencyHz, levelDb) => {
-          const line = creatureCaughtLine(roomId, side, frequencyHz, levelDb);
+          const line = creatureCaughtLine(roomId, frequencyHz, levelDb);
           expect(line).toContain(creatureCopy[roomId].name);
-          expect(line).toContain(`your ${side}`);
-          expect(line).toMatch(/your calibration\.$/);
+          expect(line).toMatch(/calibration\.$/);
+          // The doorway shows the side, so the short line leaves it out.
+          expect(line).not.toContain(`your ${side}`);
           expectFitToRead(line);
+          const spoken = creatureCaughtSpokenLine(
+            roomId,
+            side,
+            frequencyHz,
+            levelDb,
+          );
+          expect(spoken).toContain(creatureCopy[roomId].name);
+          expect(spoken).toContain(`your ${side}`);
+          expect(spoken).toMatch(/calibration\.$/);
+          expectFitToRead(spoken);
         },
       ),
     );
   });
 
-  it("says who went by, who was on the other side, and who has gone home", () => {
-    expect(creatureSlippedLine("stairs", "right")).toBe(
-      "Scritch got away on your right. Scritch-scritch, and away.",
+  it("says who went by, in full with the side for a screen reader, who was on the other side, and who has gone home", () => {
+    expect(creatureSlippedLine("stairs")).toBe(
+      "Scritch got away. Scritch-scritch.",
+    );
+    expect(creatureSlippedSpokenLine("stairs", "right")).toBe(
+      "Scritch got away on your right. Scritch-scritch.",
     );
     expect(creatureOtherSideLine("nursery", "left")).toBe(
-      "Other door: Tink was on your left. Tee-hee, it tinkles off.",
+      "Other door: Tink was on your left. Tee-hee.",
     );
     expect(creatureGoneLine("cellar")).toBe(
       "Thump has gone back to the cellar.",
@@ -257,8 +276,10 @@ describe("what the house says about a creature's sound", () => {
     fc.assert(
       fc.property(roomIds, sides, (roomId, side) => {
         const { name, home } = creatureCopy[roomId];
+        expect(creatureSlippedLine(roomId)).toContain(name);
+        expectFitToRead(creatureSlippedLine(roomId));
         for (const line of [
-          creatureSlippedLine(roomId, side),
+          creatureSlippedSpokenLine(roomId, side),
           creatureOtherSideLine(roomId, side),
         ]) {
           expect(line).toContain(name);
@@ -279,7 +300,8 @@ describe("what the house says about a creature's sound", () => {
     for (const id of ghostSoundIds) {
       for (const side of ["left", "right"] as const) {
         for (const line of [
-          creatureSlippedLine(id, side),
+          creatureSlippedLine(id),
+          creatureSlippedSpokenLine(id, side),
           creatureOtherSideLine(id, side),
         ]) {
           expect(line).not.toMatch(/!|wrong|missed|mistake|too slow/i);

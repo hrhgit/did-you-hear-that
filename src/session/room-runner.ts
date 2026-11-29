@@ -1,3 +1,4 @@
+import { jointListeningConfig } from "../config/joint-listening-config";
 import { adaptiveHearingConfig } from "../config/adaptive-hearing-config";
 import type { AudioOutputConfig } from "../config/audio-output-config";
 import { audioOutputConfig } from "../config/audio-output-config";
@@ -130,6 +131,8 @@ interface RunnerCommonOptions {
 }
 
 export interface RoomRunnerOptions extends RunnerCommonOptions, RoomTrack {
+  /** Breaks ties between joint probes of a single pitch. */
+  readonly turnRandom?: RandomSource;
   /** Called with a decided trial's log entry, in the same call that decides it. */
   readonly scored: (entry: ScoredVisitTrial) => void;
   /** Called when the search has finished, after the last `scored`. */
@@ -182,8 +185,16 @@ export interface EasyTurnOptions {
   readonly uncaughtLevelDb: number;
 }
 
+/** A diagnostic reading from the running game clock, in milliseconds. */
+export interface RoomClockReading {
+  readonly phase: "running" | "stopped" | "expired";
+  readonly usedMs: number;
+  readonly remainingMs: number;
+}
+
 /** What the runner of several rooms together takes (one-room design.md, "The mixed runner"). */
 export interface MixedRoomRunnerOptions extends RunnerCommonOptions {
+  readonly onClockReading?: (reading: RoomClockReading) => void;
   /** The room runs that take turns, in the order of the visit. At least one. */
   readonly tracks: readonly RoomTrack[];
   /**
@@ -272,7 +283,7 @@ export function createRoomRunner(options: RoomRunnerOptions): RoomRunner {
     ...common,
     tracks: [{ search, room, attempt }],
     // One track never draws a turn.
-    turnRandom: noTurns,
+    turnRandom: options.turnRandom ?? noTurns,
     scored: (entry) => {
       scored(entry);
     },
@@ -432,12 +443,18 @@ export function createMixedRoomRunner(
     const remainingMs = Math.max(0, timeLimitMs - usedMs);
     deadlineAtMs = runningSinceMs + remainingMs;
     deadline = timer.setTimeout(endForTime, Math.ceil(remainingMs));
+    options.onClockReading?.({ phase: "running", usedMs, remainingMs });
   };
 
   /** Ends the stretch of running time, for a pause or the end of the run. */
-  const stopClock = (): void => {
+  const stopClock = (phase: "stopped" | "expired" = "stopped"): void => {
     usedMs += timer.now() - runningSinceMs;
     if (deadline !== null) {
+      options.onClockReading?.({
+        phase,
+        usedMs,
+        remainingMs: Math.max(0, timeLimitMs! - usedMs),
+      });
       timer.clearTimeout(deadline);
       deadline = null;
     }
@@ -447,7 +464,7 @@ export function createMixedRoomRunner(
   /** Close immediately without treating an incomplete response window as a missed answer. */
   const endForTime = (): void => {
     interrupt();
-    stopClock();
+    stopClock("expired");
     output.fadeOutSound();
     state = "finished";
     turn = null;
@@ -489,6 +506,34 @@ export function createMixedRoomRunner(
     const open = tracks.filter(
       (track) => !finishedTracks.has(track) && waitingTrial(track) !== null,
     );
+    if (open.length > 0 && open.every((track) => track.search.jointProbes)) {
+      // Reserve a track's chance of silence before looking at sound scores. A
+      // pending silent turn must not lose to a more informative sound.
+      const random = open.length === 1 ? 0 : turnRandom.next();
+      const silent = open.filter(
+        (track) => waitingTrial(track)?.kind === "noSound",
+      );
+      const slot = random * open.length;
+      if (slot < silent.length) return silent[Math.floor(slot)];
+      const offers = open.flatMap((track) =>
+        track.search.jointProbes!().map((probe) => ({ track, probe })),
+      );
+      const best = Math.max(...offers.map(({ probe }) => probe.gain));
+      const pool = offers.filter(
+        ({ probe }) =>
+          probe.gain >= jointListeningConfig.comparableGainFraction * best,
+      );
+      const fraction =
+        open.length === 1
+          ? pool.length > 1 && turnRandom !== noTurns
+            ? turnRandom.next()
+            : 0
+          : (slot - silent.length) / (open.length - silent.length);
+      const pick =
+        pool[Math.min(pool.length - 1, Math.floor(fraction * pool.length))];
+      pick.track.search.chooseJointProbe!(pick.probe);
+      return pick.track;
+    }
     const lead = open.find(
       (track) =>
         track.room.frequencyHz === adaptiveHearingConfig.leadFrequencyHz &&
@@ -961,9 +1006,13 @@ export function createMixedRoomRunner(
           ? {
               netAnswerMs: entry.responseTimeMs - current.offsetMs,
               baselineMs: options.baselineMs?.(),
-              steering: steeringOf(track, entry.ear),
+              ...(track.search.jointProbes
+                ? { playedLevelDb: entry.playedLevelDb }
+                : { steering: steeringOf(track, entry.ear) }),
             }
-          : { steering: steeringOf(track, entry.ear) };
+          : track.search.jointProbes
+            ? { playedLevelDb: entry.playedLevelDb }
+            : { steering: steeringOf(track, entry.ear) };
     const step = track.search.respond(response, grade, evidence);
     if (played.kind === "sound" && outcome === "caught") {
       quietSinceMs = timer.now();

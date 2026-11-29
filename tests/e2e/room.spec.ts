@@ -6,11 +6,13 @@ import {
   creatureCardLabel,
   creatureCaughtCountLine,
   creatureCaughtLine,
+  creatureCaughtSpokenLine,
   creatureCopy,
   creatureGoneLine,
   creatureIntroLine,
   creatureOtherSideLine,
   creatureSlippedLine,
+  creatureSlippedSpokenLine,
   oneRoomCopy,
   rollCallCaughtLine,
   rollCallCopy,
@@ -237,6 +239,11 @@ const picture = (page: Page): Locator =>
   page.getByRole("img", { name: oneRoomCopy.sceneLabel });
 const card = (page: Page, id: GhostSoundId): Locator =>
   page.locator(`.creature-card[data-creature="${id}"]`);
+const scale = (page: Page): Locator => page.locator(".creature-scale");
+const earMark = (page: Page, side: "left" | "right"): Locator =>
+  scale(page).locator(`.creature-scale-${side}`);
+const choosePrompt = (page: Page): Locator =>
+  page.locator(".creature-scale-prompt");
 const hud = (page: Page): Locator => page.locator(".rhythm-hud");
 const comboCount = (page: Page): Locator => page.locator(".rhythm-combo-count");
 /** The box of the score by its name, which says the whole standing of the game. */
@@ -255,6 +262,9 @@ const hudNamed = (page: Page, snapshot: RoomSnapshot): Locator => {
   });
 };
 const caption = (page: Page): Locator => page.locator(".visit-caption");
+/** The full sentence a screen reader hears in place of the short line. Out of sight. */
+const spokenCaption = (page: Page): Locator =>
+  page.locator(".visit-caption-block .visit-spoken");
 const captionNote = (page: Page): Locator =>
   page.locator(".visit-caption-note");
 /**
@@ -374,11 +384,8 @@ test.describe("the one room", () => {
         roomId === first ? "calling" : "about",
       );
       await expect(
-        card(page, roomId).getByRole("img", {
-          name: creatureIntroLine(roomId),
-          exact: true,
-        }),
-      ).toBeVisible();
+        card(page, roomId).getByRole("button"),
+      ).toHaveAccessibleDescription(creatureIntroLine(roomId));
       await expect(card(page, roomId).locator(".creature-name")).toHaveText(
         creatureCopy[roomId].name,
       );
@@ -387,6 +394,7 @@ test.describe("the one room", () => {
         "",
       );
     }
+    await expect(scale(page)).toBeHidden();
 
     // Nothing is scored at the roll call: a warm-up, with no score, combo or flame.
     await expect(page.locator(".rhythm-warm-up")).toHaveText(
@@ -547,20 +555,15 @@ test.describe("the one room", () => {
         creatureCaughtCountLine(0),
       );
       await expect(
-        card(page, roomId).getByRole("img", {
-          name: creatureCardLabel(roomId, "about", 0, {
-            left: null,
-            right: null,
-          }),
-          exact: true,
-        }),
-      ).toBeVisible();
-      for (const side of sides) {
-        await expect(
-          card(page, roomId).locator(`.creature-bar-${side}`),
-        ).toHaveAttribute("data-caught", "false");
-      }
+        card(page, roomId).getByRole("button"),
+      ).toHaveAccessibleDescription(
+        creatureCardLabel(roomId, "about", 0, { left: null, right: null }),
+      );
     }
+    // While a sound may come the listening records stay out of sight, and no card is chosen.
+    await expect(scale(page)).toBeHidden();
+    await expect(choosePrompt(page)).toBeHidden();
+    await expect(page.getByRole("button", { pressed: true })).toHaveCount(0);
     for (const answer of await page.locator(".visit-answer").all()) {
       await expect(answer).toBeVisible();
     }
@@ -584,6 +587,8 @@ test.describe("the one room", () => {
 
     // Up to the answer nothing of this sound is drawn.
     await steps.before(caughtAt);
+    const creatureButton = card(page, roomId).getByRole("button");
+    await expect(scale(page)).toBeHidden();
     const drawingsBefore = await countOf(page, "drawings");
     const ringsBefore = await countOf(page, "rings");
     await markDrawn(page);
@@ -600,6 +605,13 @@ test.describe("the one room", () => {
     await expect(caption(page)).toHaveText(
       creatureCaughtLine(
         roomId,
+        event.room.frequencyHz,
+        event.trial.playedLevelDb,
+      ),
+    );
+    await expect(spokenCaption(page)).toHaveText(
+      creatureCaughtSpokenLine(
+        roomId,
         side,
         event.room.frequencyHz,
         event.trial.playedLevelDb,
@@ -615,9 +627,10 @@ test.describe("the one room", () => {
         `.creature-card[data-creature="${roomId}"] .creature-card-glint`,
       ),
     ).toHaveCount(1);
+    // And the creature jumps in its portrait.
+    await expect(card(page, roomId)).toHaveAttribute("data-caught", "true");
 
-    // The snapshot that follows counts it: in the combo and on the creature's own card,
-    // with a bar for the quietest catch on that side.
+    // The snapshot that follows counts it in the combo and in the badge of its card.
     const countedAt = nextRoom(quick, caughtAt);
     const counted = roomAt(quick, countedAt);
     const creature = counted.creatures?.find(
@@ -635,38 +648,15 @@ test.describe("the one room", () => {
     await expect(card(page, roomId).locator(".creature-status")).toHaveText(
       creatureCaughtCountLine(1),
     );
-    await expect(
-      card(page, roomId).getByRole("img", {
-        name: creatureCardLabel(roomId, "about", 1, creature.deepestCaughtDb),
-        exact: true,
-      }),
-    ).toBeVisible();
-    const caughtLevelDb = creature.deepestCaughtDb[side];
-    if (caughtLevelDb === null) {
-      throw new Error("The card has no quietest catch on the side of it.");
-    }
-    for (const barSide of sides) {
-      await expect(
-        card(page, roomId).locator(`.creature-bar-${barSide}`),
-      ).toHaveAttribute(
-        "data-caught",
-        creature.deepestCaughtDb[barSide] === null ? "false" : "true",
-      );
-    }
-    // The bar is as deep as the catch is quiet, between the loudest and the quietest sound this
-    // creature makes.
-    const depth = await card(page, roomId)
-      .locator(`.creature-bar-${side}`)
-      .evaluate((bar) =>
-        Number((bar as HTMLElement).style.getPropertyValue("--creature-depth")),
-      );
-    expect(depth).toBeCloseTo(
-      (creature.topLevelDb - caughtLevelDb) /
-        (creature.topLevelDb - creature.floorLevelDb),
-      6,
+    await expect(creatureButton).toHaveAccessibleDescription(
+      creatureCardLabel(roomId, "about", 1, creature.deepestCaughtDb),
     );
-    expect(depth).toBeGreaterThanOrEqual(0);
-    expect(depth).toBeLessThanOrEqual(1);
+    // The badge jumps once, and the records stay out of sight while the room counts.
+    await expect(
+      card(page, roomId).locator(".creature-status"),
+    ).toHaveAttribute("data-bump", "true");
+    await expect(scale(page)).toBeHidden();
+    await expect(creatureButton).toBeDisabled();
     // No other card moved.
     for (const other of counted.creatures ?? []) {
       if (other.room.roomId !== roomId) {
@@ -721,7 +711,10 @@ test.describe("the one room", () => {
     await expectDrawn(page, "slipped", side, roomId);
     expect(await countOf(page, "rings")).toBe(ringsBefore);
     await expect(caption(page)).toHaveAttribute("data-shown", "true");
-    await expect(caption(page)).toHaveText(creatureSlippedLine(roomId, side));
+    await expect(caption(page)).toHaveText(creatureSlippedLine(roomId));
+    await expect(spokenCaption(page)).toHaveText(
+      creatureSlippedSpokenLine(roomId, side),
+    );
     // No card lights for a sound that was not caught.
     await expect(drawnSince(page, ".creature-card-glint")).toHaveCount(0);
   });
@@ -884,16 +877,15 @@ test.describe("the one room", () => {
       oneRoomCopy.goneLabel,
     );
     await expect(
-      card(page, roomId).getByRole("img", {
-        name: creatureCardLabel(
-          roomId,
-          "gone",
-          creature.caughtCount,
-          creature.deepestCaughtDb,
-        ),
-        exact: true,
-      }),
-    ).toBeVisible();
+      card(page, roomId).getByRole("button"),
+    ).toHaveAccessibleDescription(
+      creatureCardLabel(
+        roomId,
+        "gone",
+        creature.caughtCount,
+        creature.deepestCaughtDb,
+      ),
+    );
     await expect(page.locator(".visit-room-name")).toHaveText(
       stillAboutLine(rooms.length - 1),
     );
@@ -986,6 +978,60 @@ test.describe("the one room", () => {
     );
     // Behind a sheet the score is put away.
     await expect(hud(page)).toBeHidden();
+
+    // The pause offers the listening records: the cards come up over the notice, nothing is
+    // chosen yet, and the row says how to choose.
+    await expect(main(page)).toHaveAttribute("data-records", "shown");
+    await expect(page.getByRole("button", { pressed: true })).toHaveCount(0);
+    await expect(choosePrompt(page)).toHaveText(
+      oneRoomCopy.listeningRecord.choosePrompt,
+    );
+    await expect(scale(page)).toBeHidden();
+    const event = eventAt(quick, caughtAt, "trialScored");
+    if (event.trial.kind !== "sound") {
+      throw new Error("A caught trial is a sound.");
+    }
+    const { roomId } = event.room;
+    const side = event.trial.ear;
+    const creature = counted.creatures?.find(
+      ({ room }) => room.roomId === roomId,
+    );
+    const caughtLevelDb = creature?.deepestCaughtDb[side] ?? null;
+    if (creature === undefined || caughtLevelDb === null) {
+      throw new Error("The card has no quietest catch on the side of it.");
+    }
+    const chosen = card(page, roomId).getByRole("button");
+    await chosen.click();
+    await expect(chosen).toHaveAttribute("aria-pressed", "true");
+    await expect(choosePrompt(page)).toBeHidden();
+    await expect(scale(page)).toBeVisible();
+    await expect(earMark(page, side)).toBeVisible();
+    await expect(earMark(page, otherSide(side))).toBeHidden();
+    const depth = await earMark(page, side).evaluate((mark) =>
+      Number((mark as HTMLElement).style.getPropertyValue("--creature-depth")),
+    );
+    expect(depth).toBeCloseTo(
+      (creature.topLevelDb - caughtLevelDb) /
+        (creature.topLevelDb - creature.floorLevelDb),
+      6,
+    );
+    expect(depth).toBeGreaterThanOrEqual(0);
+    expect(depth).toBeLessThanOrEqual(1);
+    // Another creature can be chosen from the keyboard, one at a time.
+    const other = counted.creatures?.find(
+      ({ room, caughtCount }) => room.roomId !== roomId && caughtCount === 0,
+    );
+    if (other === undefined) {
+      throw new Error("The visit needs another creature with no catch yet.");
+    }
+    const otherCreature = card(page, other.room.roomId).getByRole("button");
+    await otherCreature.focus();
+    await otherCreature.press("Space");
+    await expect(otherCreature).toHaveAttribute("aria-pressed", "true");
+    await expect(chosen).toHaveAttribute("aria-pressed", "false");
+    await expect(scale(page)).toContainText(
+      oneRoomCopy.listeningRecord.noCatches,
+    );
     await expectNoSeriousAccessibilityProblem(page);
 
     await button(page, leavingCopy.goOnButton).click();
@@ -996,6 +1042,10 @@ test.describe("the one room", () => {
     await hand(page, [{ kind: "snapshot", snapshot: counted }]);
     await expect(main(page)).toHaveAttribute("data-house", "full");
     await expect(main(page)).toBeFocused();
+    // The records go with the pause.
+    await expect(main(page)).not.toHaveAttribute("data-records", "shown");
+    await expect(scale(page)).toBeHidden();
+    await expect(page.getByRole("button", { pressed: true })).toHaveCount(0);
     await expectDrawn(page, "none");
     await expectRingsFrom(page, null);
     await expect(hudNamed(page, counted)).toBeVisible();
@@ -1248,6 +1298,10 @@ test.describe("the one room", () => {
         creatures: (after.creatures ?? []).map((creature) => ({
           ...creature,
           caughtCount: 28,
+          deepestCaughtDb: {
+            left: creature.floorLevelDb,
+            right: creature.floorLevelDb,
+          },
         })),
       };
       await hand(page, [{ kind: "snapshot", snapshot: crowded }]);
@@ -1255,6 +1309,31 @@ test.describe("the one room", () => {
         ...countingParts,
         "line of the relit candle": page.locator(".rhythm-relit"),
       });
+      // A pause of that moment: the cards over the notice with the records of a chosen creature,
+      // both ears at the same level, and the notice's button clear of the cards.
+      await hand(page, [
+        {
+          kind: "snapshot",
+          snapshot: { ...crowded, pause: { reason: "visitor" } },
+        },
+      ]);
+      const firstCard = Object.values(cardsOf(page))[0];
+      await firstCard?.getByRole("button").click();
+      await expectApart("in a pause, with a creature chosen", {
+        ...cardsOf(page),
+        "listening scale": scale(page),
+      });
+      await expectApart("with both ears at the same level", {
+        "left ear mark": earMark(page, "left"),
+        "right ear mark": earMark(page, "right"),
+      });
+      const goOn = button(page, leavingCopy.goOnButton);
+      await goOn.scrollIntoViewIfNeeded();
+      const clear = await boxesOf({
+        "notice's button": goOn,
+        cards: page.locator(".creature-list"),
+      });
+      expect(overlappingBoxes(clear), "in a pause").toEqual([]);
     });
   }
 });

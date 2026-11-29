@@ -8,6 +8,8 @@ export function titleLettering(doc: Document): HTMLImageElement {
   const image = doc.createElement("img");
   image.className = "visit-front-lettering";
   image.src = titleUrl;
+  image.width = 1100;
+  image.height = 430;
   image.alt = "";
   image.decoding = "async";
   return image;

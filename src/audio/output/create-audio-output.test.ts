@@ -112,6 +112,41 @@ const isAllPositiveZero = (samples: Float32Array): boolean =>
   samples.every((sample) => Object.is(sample, 0));
 
 describe("createAudioOutput", () => {
+  it("keeps the public visit floor for rooms and repeats at the original reference gain", async () => {
+    const { output, backend } = setup();
+    await output.activate();
+    const kept = output.usePresetLevel();
+    expect(kept.settingDb).toBe(-23);
+    expect(output.rangeReport()).toBe(kept.rangeReport);
+    expect(kept.rangeReport.calibrationGain).toBe(decibelsToGain(-23));
+    for (const room of Object.values(kept.rangeReport.rooms)) {
+      expect(room.floorLevelDb).toBe(-40);
+    }
+    const played = output.play({
+      soundId: "cellar",
+      ear: "left",
+      levelDb: -40,
+      purpose: "trial",
+      random,
+    });
+    expect(played).toMatchObject({
+      kind: "scheduled",
+      playedLevelDb: -40,
+      clampLimit: null,
+    });
+    const signal = lastScheduled(backend);
+    expect(rmsOf(signal.left)).toBeGreaterThan(0);
+    expect(isAllPositiveZero(signal.right)).toBe(true);
+    if (played.kind === "scheduled") waitUntil(backend, played.endMs);
+    output.beginCalibration();
+    playRepeatsTo(output, backend, kept.settingDb);
+    expect(output.keepCalibration().kind).toBe("kept");
+    expect(output.rangeReport()?.rooms.cellar.floorLevelDb).toBeCloseTo(
+      -34.98,
+      2,
+    );
+  });
+
   describe("activate (R4, R5, D23)", () => {
     it("creates nothing until activate is called", () => {
       const { backend, output } = setup();

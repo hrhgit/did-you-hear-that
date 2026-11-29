@@ -28,7 +28,7 @@ export interface RangeReport {
   readonly rooms: Readonly<Record<SoundId, RoomRange>>;
   /** RMS of any sound at floorDb, as a fraction of full scale. */
   readonly floorRmsFraction: number;
-  /** The Playable_RMS the floors are set by: `audioOutputConfig.playableRmsMinFraction`. */
+  /** Nominal minimum RMS for the selected calibration policy. */
   readonly playableRmsMinFraction: number;
 }
 
@@ -38,12 +38,25 @@ export interface RangeReport {
  * that sets that (audible-start R12.2), the RMS of a sound at the floor and the Playable_RMS. A
  * pure function. When the anchor cap and the ceiling give the same top, the anchor cap is named.
  */
-export function rangeReport(calibrationGain: number): RangeReport {
-  const { capRelativeToAnchorDb, floorDb } = hearingMethodConfig;
+export function rangeReport(
+  calibrationGain: number,
+  calibration: "matched" | "preset" = "matched",
+): RangeReport {
+  const { capRelativeToAnchorDb } = hearingMethodConfig;
+  const preset = calibration === "preset";
+  const floorDb = preset
+    ? audioOutputConfig.presetVisitFloorDb
+    : hearingMethodConfig.floorDb;
+  const floorRmsFraction =
+    soundRulesConfig.referenceRmsFraction *
+    calibrationGain *
+    decibelsToGain(floorDb);
   const rooms = Object.fromEntries(
     soundIds.map((soundId) => {
       const topLevelDb = roomTopLevelDb(soundId, calibrationGain);
-      const floorLevelDb = roomFloorLevelDb(soundId, calibrationGain);
+      const floorLevelDb = preset
+        ? floorDb
+        : roomFloorLevelDb(soundId, calibrationGain);
       const room: RoomRange = Object.freeze({
         topLevelDb,
         setBy: topLevelDb < capRelativeToAnchorDb ? "ceiling" : "anchorCap",
@@ -58,10 +71,9 @@ export function rangeReport(calibrationGain: number): RangeReport {
     calibrationSettingDb: gainToDecibels(calibrationGain),
     calibrationGain,
     rooms: Object.freeze(rooms),
-    floorRmsFraction:
-      soundRulesConfig.referenceRmsFraction *
-      calibrationGain *
-      decibelsToGain(floorDb),
-    playableRmsMinFraction: audioOutputConfig.playableRmsMinFraction,
+    floorRmsFraction,
+    playableRmsMinFraction: preset
+      ? floorRmsFraction
+      : audioOutputConfig.playableRmsMinFraction,
   });
 }
