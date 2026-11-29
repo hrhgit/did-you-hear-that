@@ -30,7 +30,7 @@ The design rests on five choices.
 - **The page draws a model, never a summary.** `resultPicture` turns a visit summary into frozen plain data: for every floor and wing its state, how far the light reaches, its line, the left and right difference or the dash, and the swapped repeat offer; above the picture the false alarm line and, when the visit is marked, a notice; and the limits statement, always. Every sentence in it comes from `src/copy`. The owner draws what the model says and adds no string.
 - **Depth of light is honest on one floor and means nothing across floors.** A wing's depth is the place of its threshold on its own floor's range, from the floor's own loudest playable level to the quietest playable level. Deeper means a quieter sound was caught on that floor. Each floor is computed from its own summary alone, and nothing in the model spans floors except the false alarm counts. The picture still shows five depths one above the other; that shape was put as Q2, decided on 2026-11-15 on the owner's behalf, at the owner's request: the picture is kept, and the drawing carries no ticks, numbers or axis on a measuring line and nothing that joins one floor to another.
 - **Storage keeps envelopes and opaque payloads.** `src/storage` may import only `config`, so it cannot know the visit log. It keeps one value under one versioned key, a list of entries, each with a checksum over all its fields. The session puts the visit log and the summary, as JSON text, in each entry's payload, and checks it on the way out. A corrupt entry is kept as it was and not shown. Nothing throws and nothing wrong is shown.
-- **A saved visit is the visit log, the summary as shown, and the settings it was drawn with.** The log is the flow's own record, unchanged, so the no-headphone replay can take it from storage. The summary is not computed again on reading, so a later change of the summary code, or the owner's choice of the visit limit (visit-flow Q1), never changes an old picture.
+- **A saved visit is the visit log, the summary as shown, and the settings it was drawn with.** The log is the flow's own record, unchanged, so it can be read back from storage. The summary is not computed again on reading, so a later change of the summary code, or the owner's choice of the visit limit (visit-flow Q1), never changes an old picture.
 - **Comparison is separable.** The earlier visit is found by a pure function in its own file, and the model's outline fields are null until the comparison tasks fill them. Leaving those tasks out removes nothing else.
 
 ## Sources
@@ -275,8 +275,8 @@ export interface VisitArchive {
   /** Deletes every saved visit, including those that could not be read. */
   deleteAll(): DeleteOutcome;
   /**
-   * The visit log of a listed visit as JSON text, or null. For the no-headphone replay's data file
-   * (brief 09). The page need not offer it to the visitor (D26).
+   * The visit log of a listed visit as JSON text, or null. The page need not offer it to the
+   * visitor (D26).
    */
   exportVisitLog(savedVisitId: string): string | null;
 }
@@ -797,7 +797,7 @@ How it relates to the visit log (D9):
 - The visit log is the flow's one record of the visit (visit-flow R10). It is stored unchanged. The visit log is plain data that survives `JSON.stringify` and `JSON.parse` unchanged (visit-flow R10.7), so the log read back deep-equals the log saved.
 - The summary is stored as it was shown, not computed again on reading. `summarizeVisit` is a pure function of the log and the settings, so it could be; but the settings include the visit limit, which the owner may still change (visit-flow Q1), and the swapped-repeat spec may narrow when the repeat is offered (visit-flow D24). Computing it again would let a later change redraw an old visit differently from how it was seen, or reject it. The stored summary keeps its own `visitFalseAlarmRateLimitFraction`.
 - `floorDb` is stored because the depth of light depends on it (R13.5) and it may change after the first listening session (`hearing-method.md`, "Known limits").
-- The no-headphone replay plays back "a visit log stored in the repository as a data file", and "the log comes from the storage module's export" (brief 09). `exportVisitLog(id)` gives the stored log as JSON text for that. The replay spec validates the file against the engine itself (its brief: "A tool validates a visit log file"); this spec only checks that a stored log has the right version, visit type and rooms.
+- `exportVisitLog(id)` gives the stored log as JSON text. This spec only checks that a stored log has the right version, visit type and rooms; it does not check a log against the engine.
 - A stopped visit has no log to save (visit-flow R14.5); only a visit that reached the result can be saved. Robot mode saves nothing (visit-flow D15, R8.3).
 
 ### Checking a payload
@@ -1501,7 +1501,7 @@ Each point below was open in the brief, the steering, the visit-flow spec or the
 
 **D2. The visit flow's contract does not grow.** The result stage already gives the log and the summary, the summary already says which floor offers the swapped repeat, and `chooseSwappedRepeat(roomIndex)` already opens it. Saving needs nothing from the flow but those, and the archive is a separate object (D3). So nothing is added to `visit-flow-types.ts`. Should a later task find otherwise, the addition is written in this design first and only adds, as visit-flow D1 requires.
 
-**D3. Saved visits are a session object of their own, not part of the flow.** `src/ui` may not import `src/storage`, so the page needs `src/session` to reach it. Putting save and list into the visit flow would tie them to the result stage, but the front door may want to list or delete visits, the no-headphone replay may want to export one, and a saved visit's picture is drawn with no flow at all. So `createVisitArchive` is created once for the page beside `createVisitFlow`, and `resultPicture` is a pure function of either a live result or a saved visit.
+**D3. Saved visits are a session object of their own, not part of the flow.** `src/ui` may not import `src/storage`, so the page needs `src/session` to reach it. Putting save and list into the visit flow would tie them to the result stage, but the front door may want to list or delete visits, and a saved visit's picture is drawn with no flow at all. So `createVisitArchive` is created once for the page beside `createVisitFlow`, and `resultPicture` is a pure function of either a live result or a saved visit.
 
 **D4. Storage keeps an envelope and an opaque payload.** `src/storage` may import only `config`. It cannot import the visit log's types, and copying them into `config` would make two sources of one format. So storage checks only what it owns (id, times, date, visit type, name, checksum) and keeps the payload as text. The session writes and checks the payload, because the session owns the visit log and the summary.
 
@@ -1513,7 +1513,7 @@ Each point below was open in the brief, the steering, the visit-flow spec or the
 
 **D8. Storage failures have three names.** `unavailable` (no local storage, or it cannot be read), `full` (the quota) and `refused` (any other write error, such as a security setting). The visitor can act on `full` by deleting a visit, and on the others only by using another browser, so the lines differ. Browsers name the quota error differently, so `storageErrorKind` accepts the names and codes Chrome, Safari and Firefox use and calls everything else `refused`.
 
-**D9. A saved visit is the log unchanged, the summary as shown, and the settings it was drawn with.** The log is the one record (architecture, visit flow). The summary is kept and not computed again, so that a later change of the summary code or of the visit limit (visit-flow Q1) cannot change an old picture or make it unreadable. `floorDb` and the swapped-repeat difference are kept because the depth and the payload checks depend on them. The payload checks are the summary's own invariants and a light check of the log; checking a log against the engine is the no-headphone replay spec's.
+**D9. A saved visit is the log unchanged, the summary as shown, and the settings it was drawn with.** The log is the one record (architecture, visit flow). The summary is kept and not computed again, so that a later change of the summary code or of the visit limit (visit-flow Q1) cannot change an old picture or make it unreadable. `floorDb` and the swapped-repeat difference are kept because the depth and the payload checks depend on them. The payload checks are the summary's own invariants and a light check of the log; no spec checks a stored log against the engine.
 
 **D10. A visit is saved when the visitor presses save.** The front door promises that nothing leaves the browser, and keeping a record of someone's listening without asking sits badly with that on a shared computer. The brief says the visit "is saved", not when. The page says that an unsaved visit is not kept. Q6 gives the other options; it was decided on 2026-11-15 for this one.
 
@@ -1547,7 +1547,7 @@ Each point below was open in the brief, the steering, the visit-flow spec or the
 
 **D25. The earlier visit is the latest one saved before with the same name, drawn on the shown floor's scale.** `wording.md` allows comparing this visit with the visitor's own later visits with the same headphones; the name is the only sign of "the same headphones" the page has. The outline uses the shown floor's scale so that light and outline in one wing answer one question. Floors match by room, so a short visit can be compared with a long one on the rooms they share. No sentence says that a floor got better or worse, because each visit is relative to its own calibration and whether the anchor repeats is open (architecture, open question 3).
 
-**D26. The archive can export a saved visit's log.** Brief 09 takes its recorded visit from "the storage module's export". The archive gives the stored log as JSON text; the page need not show a control for it, and the replay spec decides how the owner gets the file.
+**D26. The archive can export a saved visit's log.** The archive gives the stored log as JSON text, so a saved visit can be read back outside the page; the page need not show a control for it.
 
 **D27. The page says that a browser can clear saved visits.** Browsers may delete local storage on their own; Safari does so for script-written data of a site the visitor has not touched in seven days of browser use when tracking prevention is on (MDN, see Sources). A visitor who returns after a month may find nothing to compare against. `mayBeClearedLine` says so plainly whenever a visit is listed. Asking the browser for persistent storage would need the Storage API beyond local storage and, in Firefox, a prompt; it is not done.
 

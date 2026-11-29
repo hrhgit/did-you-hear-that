@@ -9,17 +9,9 @@ Background for anyone changing the threshold search. It records what the method 
 
 ## The search
 
-The game estimates a level for each ear and pitch from all the counted responses. The estimate describes the transition to clear catches under the game's response model.
+The public game uses `joint-v1`. It keeps a shared estimate for all five pitches and both sides under the same calibration. Each scored sound updates only its played position directly. Nearby pitches and the other ear at the same pitch share more information, while distant pitches can also move. Independent variation at each position allows an isolated difference. Recalibration and the swapped repeat start a fresh model.
 
-- Perfect and Great count as clear catches. Good counts as a catch and gives weaker evidence about the edge of hearing. The model allows a late answer even when the sound was clear.
-- Initial misses raise the level in 5 dB steps. The first catch starts a descent, or gives a range for the estimate when there is already a miss at a quieter level.
-- Once the search descends, every next probe is quieter. The model chooses the more informative of a 5 or 10 dB drop after Perfect. From the first Great or Good in that descent, the remaining steps are 5 dB.
-- The first miss in the descent ends it. After a clear catch, a Good with a concentrated estimate or two consecutive Good answers also ends the descent. The estimate uses all recorded responses and lies between the last clear catch and the weak or missed level. When all catches are Good, the quietest catch and the first miss bound the estimate.
-- A clear catch at the playable floor reports the floor limit. A Good there can bound an estimate. Two misses at the loudest allowed level end the search for that ear and report that the loudest sound was missed.
-
-New visits record the adaptive method. A swapped retest uses the first run's method. The earlier methods remain available for visits recorded with them.
-
-Left ear and right ear searches for one pitch run at the same time and their trials are mixed in random order. In the one room (`.kiro/specs/one-room/design.md`) the searches of every pitch of the visit, up to `visitFlowConfig.roomsTogetherMaxCount`, also take turns: after every scored trial a seeded draw picks evenly among the pitches whose search is still going, and that search's next trial comes. Each pitch keeps its own search, its own starting level, cap and floor, and is logged as a room of its own. With the count at 1 the pitches run one after another, as before. The visitor answers by naming the side. A response on the wrong side counts as a miss for the ear that was tested and is recorded separately.
+The four possible observations are a timely correct side, a late correct side, a wrong direction, and no response. Silent trials estimate the visitor’s probability of pressing each side without a sound. The controller ranks each available side and level by the expected reduction in uncertainty across open positions per unit of playing time. A plausible left/right difference raises the value of a same-level comparison. Only a position’s own confirmed boundary or repeated local responses can finish its search. Earlier search versions keep their recorded results and rules. Details and validation targets are in `docs/adaptive-listening-plan.md`.
 
 ## Practice
 
@@ -28,7 +20,7 @@ Each room run begins with practice, a round to learn how to answer. In the one r
 - Each ear's practice begins at the anchor, or at the room's top where that is lower. After a practice sound the visitor does not catch on its side, the next one for that ear is one upward step louder, up to the room's top.
 - An ear's practice ends at its first catch, or unheard after 2 practice sounds. When an ear ended unheard, the visitor is told what to check and may hear that ear's practice again or go on.
 - Going on starts the counting as usual. A side that cannot hear the room will show as louder than the room can play.
-- The search does not start from the practice. Every ear's search starts at the starting level of the table below.
+- Practice answers stay out of the level search. The joint search chooses each first sound from the playable levels up to the starting level in the table below.
 - Practice sounds are logged as practice. They are not part of the threshold, the catch counts, the false alarm rate, the missed-sound replay or the picture.
 - The swapped repeat has no practice.
 
@@ -65,7 +57,7 @@ The rooms are played as a rhythm game (decided by the owner on 2026-11-18, repla
 A search must always end within the trial limit and within the room's time limit. It ends in one of these states:
 
 - **found**: a level estimated from the recorded responses
-- **better than floor**: the visitor clearly caught the quietest sound the product will play in that room with that calibration, its playable floor. Report "quieter than this house can whisper" and no number, and say that this is as quiet as the house can play through these headphones at this volume
+- **better than floor**: show the level actually caught at the lower limit of this visit. The adaptive search confirms a clear catch at that level on another turn. Older visits use their recorded lower limit.
 - **worse than cap**: the visitor did not catch the loudest sound the product is allowed to play. Report that plainly and no number
 - **unreliable**: the trial limit or the room's time limit was reached, or responses were inconsistent, or the false alarm rate was too high
 
@@ -84,7 +76,7 @@ The 15 dB figure is a starting value. Its clinical source has not been checked.
 ## Known limits to keep in mind
 
 - Ghost sounds are narrow bands of noise or tone clusters, not pure tones. Whether they give the same thresholds as pure tones is not established.
-- Bluetooth headphones carry about 16 bits and may gate, cut or reshape very quiet sounds. So the house does not play or count on a sound below a room's playable floor: the higher of the quietest playable level and the level at which a sound's RMS is 84 dB below full scale with the visitor's calibration, about one bit above one step of a 16-bit path. That value comes from arithmetic; a listening session with the listening page settles it. A result at that floor, or within one step of it, says that this is as quiet as the house can play through these headphones at this volume.
+- Public visits use the fixed reference and test down to −40 dB relative to it. Wireless headphones can soften or cut very quiet sounds. The result names the limit of the visit. The listening tool still calculates a matched calibration’s floor from its 84 dB below full scale digital reference.
 - Bluetooth headphones also play later than wired ones. The response window is not lengthened by the output latency the browser reports, so a slow answer on such headphones may be scored as a miss.
 - In the one room the pitches take turns, so a quiet sound of one pitch may follow a louder sound of another on the same ear. Whether that changes how readily a quiet sound is caught, and so the thresholds, has not been checked against the pitches one after another.
 - The chase shows a missed sound after it is scored, and costs a light for every answer. Both may change how readily a visitor answers, and so the thresholds and the false alarm rate. Neither has been checked against a plain run of the same search.
@@ -97,14 +89,14 @@ Every number below lives in `src/config` and is expected to change after listeni
 
 | Quantity | Initial value |
 |---|---|
-| Downward step | 5 or 10 dB after Perfect, 5 dB near the hearing boundary |
-| Upward step when seeking the first clear catch | 5 dB |
+| Downward step | The joint search compares whole-dB levels within the position’s open range. |
+| Upward step when seeking the first catch | A miss raises the lower end of the next search by 5 dB, up to the cap. |
 | Practice: first level | the anchor |
 | Practice: after a practice sound not caught | one upward step louder, up to the room's top |
 | Practice sounds for one ear before the visitor is told | 2 |
-| Starting level | 10 dB below the anchor |
+| Loudest first probe | 10 dB below the anchor, or the playable floor if higher |
 | Loudest allowed level | 5 dB above the anchor. Lowered from 15 dB on 2026-11-16: the anchor is now a comfortable music volume, likely louder than rubbed hands, and the lower cap keeps the loudest sound no louder at the ear than before |
-| Quietest playable level | 70 dB below the anchor, or higher: the level at which a sound's RMS is 84 dB below full scale with the visitor's calibration (the playable floor) |
+| Quietest playable level | Public preset: −40 dB relative to the reference. Matched calibrations: the higher of −70 dB and the level giving an RMS of −84 dB relative to full scale. |
 | Response window after a sound starts | 1.8 s. Shortened from 2.0 s on 2026-11-16 by the owner after playing: a room took too long |
 | Gap between trials | random, 0.8 to 1.6 s. Shortened from 1.5 to 4.0 s on 2026-11-16 and from 1.0 to 2.5 s on 2026-11-17, both times after the project owner played and found the visit too long and too quiet |
 | Share of no-sound trials | 15 to 25 percent |

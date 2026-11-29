@@ -4,16 +4,12 @@
  */
 export const frontDoorCopy = Object.freeze({
   headphonesLine: "Put on headphones. Turn off noise cancelling.",
-  aboutLine: "Catch each creature by ear. Every catch makes it quieter.",
+  aboutLine: "Catch each creature by ear.",
   choicesLabel: "Ways in",
   choices: Object.freeze({
     full: Object.freeze({
       button: "Enter the house",
       note: "Up to 5 min + setup",
-    }),
-    replay: Object.freeze({
-      button: "Watch a 60 second replay",
-      note: "Not open yet",
     }),
   }),
   privacyLine: "Nothing leaves this browser.",

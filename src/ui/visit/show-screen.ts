@@ -84,15 +84,20 @@ export function createScreenView(options: {
 
   const showHeadphoneCheck = (screen: Screen): void => {
     const check = screen.headphoneCheck;
-    if (check === null) {
-      return;
-    }
     const sheet = page.headphoneCheck;
     const answers = Object.values(sheet.answerButtons);
+    if (check === null) {
+      delete sheet.answerList.dataset.awaiting;
+      for (const button of answers) {
+        delete button.dataset.selected;
+      }
+      return;
+    }
     const answerHadFocus = answers.some(
       (button) => doc.activeElement === button,
     );
     setLine(sheet.roomsLine, check.roomsLine);
+    sheet.answerList.dataset.awaiting = String(check.awaitingAnswer);
     for (const button of answers) {
       button.disabled = !check.awaitingAnswer;
     }
@@ -101,6 +106,7 @@ export function createScreenView(options: {
       screen.soundNotStartedLine ?? check.statusLine ?? "",
     );
     sheet.goOnButton.hidden = !check.canGoOn;
+    sheet.playButton.classList.toggle("visit-button-lit", !check.canGoOn);
     if (answerHadFocus && !check.awaitingAnswer) {
       // The answer that was pressed can no longer hold the focus.
       focus(check.canGoOn ? sheet.goOnButton : sheet.playButton);
@@ -170,6 +176,11 @@ export function createScreenView(options: {
 
   /** Who was practising in the room on the screen before this one, or null for nobody. */
   let practisingShown: string | null = null;
+  /**
+   * The cards the room showed last while it counted, or none: a pause shows them again with the
+   * listening records (one-room design.md, D11).
+   */
+  let countedCreatures: Screen["creatures"] = [];
 
   /**
    * The room: who stands in it, the cards along its foot, and the lantern. The picture is laid out
@@ -180,6 +191,7 @@ export function createScreenView(options: {
     const { chase } = screen;
     // In plain view: no sheet over the room and no rest between two rooms.
     const inView = screen.sheet === null && screen.restLine === null;
+    shelf.element.inert = !inView;
     if (inView) {
       if (!roomWasInView) {
         // What the last sounds left in the doorways is long out of sight.
@@ -191,7 +203,11 @@ export function createScreenView(options: {
       } else {
         delete page.root.dataset.rollCall;
       }
-      shelf.show(screen.creatures);
+      // While a sound may come the cards keep no records in view: they would only draw the eye
+      // from the listening. A pause offers them.
+      shelf.show(screen.creatures, false);
+      countedCreatures = chase === null ? [] : screen.creatures;
+      delete page.root.dataset.records;
       scene.setFeatured(screen.featured);
       // Whoever is practising, in the doorway of its sound or in the middle between them.
       const practising =
@@ -236,6 +252,30 @@ export function createScreenView(options: {
         // Behind a notice the cards wait as they were, and the display of the game is put away
         // until the room is in view again.
         scene.setStanding(null, false);
+      }
+      // A pause of a room that counts brings the cards up over the notice with their listening
+      // records, to be chosen one at a time. Every other sheet leaves them faint and still.
+      const records =
+        screen.sheet === "notice" &&
+        screen.notice?.button?.action === "resume" &&
+        countedCreatures.length > 0;
+      if (records) {
+        shelf.show(countedCreatures, true);
+        shelf.element.inert = false;
+        page.root.dataset.records = "shown";
+      } else {
+        if (
+          page.root.dataset.records === "shown" &&
+          screen.sheet === "notice" &&
+          screen.restLine === null
+        ) {
+          // The records go with the pause. The cards stay behind the notice as they were.
+          shelf.show(countedCreatures, false);
+        }
+        delete page.root.dataset.records;
+        if (screen.sheet !== "notice" || screen.restLine !== null) {
+          countedCreatures = [];
+        }
       }
     }
     roomWasInView = inView;
@@ -331,12 +371,16 @@ export function createScreenView(options: {
     } else {
       swapEndShownAtMs = null;
     }
-    if (swap === null || phase === null) {
-      swapPhaseKey = null;
-      return;
-    }
     const sheet = page.swap;
     const answers = Object.entries(sheet.answerButtons);
+    if (swap === null || phase === null) {
+      swapPhaseKey = null;
+      delete sheet.answerList.dataset.awaiting;
+      for (const [, button] of answers) {
+        delete button.dataset.selected;
+      }
+      return;
+    }
     const answerHadFocus = answers.some(
       ([, button]) => doc.activeElement === button,
     );
@@ -395,6 +439,14 @@ export function createScreenView(options: {
     }
     sheet.question.hidden = swap.check === null;
     sheet.answerList.hidden = swap.check === null;
+    sheet.answerList.dataset.awaiting = String(
+      swap.check?.awaitingAnswer ?? false,
+    );
+    if (swap.phase !== "check") {
+      for (const [, button] of answers) {
+        delete button.dataset.selected;
+      }
+    }
     if (swap.check !== null) {
       setText(sheet.question, swap.check.question);
       for (const [answer, button] of answers) {
@@ -438,6 +490,7 @@ export function createScreenView(options: {
       // Which sheet is up, so that each can lay out the yard behind it in its own way.
       page.root.dataset.sheet = screen.sheet ?? "none";
       scene.setCovered(screen.sheet === "result");
+      scene.setFrontDoor(screen.sheet === "frontDoor");
 
       // The bar.
       page.stopButton.hidden = !screen.stopShown;
@@ -535,13 +588,19 @@ export function createScreenView(options: {
             scene.caught(reaction.side, reaction.roomId, reaction.judgement);
           }
           shelf.flash(reaction.roomId);
-          caption.say(reaction.line, "catch");
+          caption.say(reaction.line, {
+            tone: "catch",
+            spoken: reaction.spoken,
+          });
           return;
         case "slipped":
           // The sound went by. Its time to answer is over, and so is its trial.
           // It reaches Jack and bites a little of his flame away.
           scene.slipped(reaction.side, reaction.roomId, reaction.judgement);
-          caption.say(reaction.line, "miss");
+          caption.say(reaction.line, {
+            tone: "miss",
+            spoken: reaction.spoken,
+          });
           return;
         case "say":
           if (reaction.judgement !== undefined) {

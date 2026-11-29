@@ -169,7 +169,7 @@ Acceptance criteria use EARS notation: ubiquitous (`THE <system> SHALL`), event-
 
 ### Requirement 10: The visit log
 
-**User story:** As the author of the replay, the result page and the no-headphone replay, I want one record of every trial that was played, so that every later screen is drawn from the same record.
+**User story:** As the author of the replay and the result page, I want one record of every trial that was played, so that every later screen is drawn from the same record.
 
 #### Acceptance criteria
 

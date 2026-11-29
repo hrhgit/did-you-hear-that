@@ -16,13 +16,18 @@ import {
 } from "../../copy/result-page-copy";
 import {
   balanceOffsetLine,
+  balanceShortLabel,
   delayLine,
+  delayShortLabel,
   headphoneTraitsCopy,
   quietCutLine,
 } from "../../copy/headphone-traits-copy";
 import { roomNames } from "../../copy/room-copy";
 import { chaseScoreOf } from "../../session/chase-score";
-import { headphoneTraitsOf } from "../../session/headphone-traits";
+import {
+  headphoneTraitsOf,
+  type HeadphoneTraits,
+} from "../../session/headphone-traits";
 import {
   resultFocus,
   type FocusPointKind,
@@ -41,9 +46,8 @@ import type {
   VisitToSave,
 } from "../../session/result-page-types";
 import { drawCreature } from "../room/creature-art";
-import { resultCurveCopy } from "../../copy/result-curve-copy";
 import { resultCurve } from "../../session/result-curve";
-import { drawResultCurve } from "./draw-result-curve";
+import { drawResultCurve, type CurveTraits } from "./draw-result-curve";
 import { savePictureAsImage } from "./save-picture";
 import { repeatComparisonBlock } from "./show-repeat-comparison";
 
@@ -173,27 +177,31 @@ export function createResultView(options: ResultViewOptions): ResultView {
     scoreRooms,
   ]);
 
-  // What the visit says about the headphones at this volume (headphone-traits R6): one row for
-  // each trait the visit could tell, its reason in small text.
+  // What the visit says about the headphones at this volume (headphone-traits R6). The chart
+  // draws it since 2026-11-26; these rows read it out in full, with its reasons, and are not shown.
   const traitRows = make("dl", "result-traits-rows");
-  const traits = make("section", "result-traits", [
+  const traits = make("section", "result-traits result-spoken", [
     make("h2", "result-traits-heading", [headphoneTraitsCopy.heading]),
     traitRows,
   ]);
 
   // The picture (result-curve design.md "Redesign, 2026-11-25"): the yard at night, each
-  // pitch's creature on the grass and both ears' levels in the sky above it, its key drawn in;
-  // one small note, and the control that saves it as an image.
+  // pitch's creature on the grass and both ears' levels in the sky above it, its key and the
+  // headphone traits drawn in; and the control that saves it as an image.
   const drawing = make("div", "result-curve-chart");
   drawing.setAttribute("role", "img");
+  traits.id = "result-traits";
   const savePictureButton = button(resultPageCopy.savePictureButton);
+  const curveReadout = make("p", "result-curve-readout");
+  curveReadout.setAttribute("aria-hidden", "true");
   const pictureStatus = status();
   const figure = make("figure", "result-figure result-curve", [
     make("div", "result-curve-frame", [drawing]),
-    make("figcaption", "result-curve-foot", [
-      make("p", "result-curve-note", [resultCurveCopy.shapeNote]),
+    make("div", "result-figure-controls", [
+      savePictureButton,
+      curveReadout,
+      pictureStatus,
     ]),
-    make("div", "result-figure-controls", [savePictureButton, pictureStatus]),
   ]);
 
   // What the picture can and cannot tell. Always next to the picture, never behind a control.
@@ -204,11 +212,12 @@ export function createResultView(options: ResultViewOptions): ResultView {
   // Each floor in words, from the top of the house down, as the picture shows them.
   const floorList = make("ol", "result-floors");
   floorList.id = "result-floors";
-  drawing.setAttribute("aria-describedby", floorList.id);
-  // The Floor_Line once, under the list, when every floor has the same one.
+  drawing.setAttribute("aria-describedby", `${floorList.id} ${traits.id}`);
+  // The Floor_Line once, under the list, when every floor has the same one. Read out only: the
+  // chart's key names the mark it explains.
   const sharedFloorLine = make(
     "p",
-    "visit-quiet result-floor-line result-floors-line",
+    "visit-quiet result-floor-line result-floors-line result-spoken",
   );
   sharedFloorLine.hidden = true;
   const comparisonLine = make("p", "result-comparison visit-quiet");
@@ -291,9 +300,9 @@ export function createResultView(options: ResultViewOptions): ResultView {
   const element = make("section", "result", [
     make("div", "result-page", [
       head,
-      focus,
       figure,
       limits,
+      focus,
       score,
       traits,
       make("div", "result-words", [floorList, sharedFloorLine, comparisonLine]),
@@ -394,6 +403,7 @@ export function createResultView(options: ResultViewOptions): ResultView {
 
   /** The floors' words on the page now, by room, for the focus card to lead to. */
   const floorItems = new Map<GhostSoundId, HTMLElement>();
+  const floorReadouts = new Map<GhostSoundId, string>();
   let calledTimer: number | null = null;
 
   /** Puts the moonbeam on one pitch of the drawing and dims the others, or none for null. */
@@ -409,6 +419,8 @@ export function createResultView(options: ResultViewOptions): ResultView {
         floor.getAttribute("data-room") === roomId ? "true" : "false",
       );
     }
+    curveReadout.textContent =
+      roomId === null ? "" : (floorReadouts.get(roomId) ?? "");
   };
   const picksFloor = (element: HTMLElement, roomId: GhostSoundId): void => {
     element.addEventListener("pointerenter", () => {
@@ -432,6 +444,23 @@ export function createResultView(options: ResultViewOptions): ResultView {
       return;
     }
     const still = view.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (item.dataset.shown !== "true") {
+      // Its words are only read out: the chart shows the floor, with its moonbeam for a moment.
+      figure.scrollIntoView({
+        block: "center",
+        behavior: still ? "auto" : "smooth",
+      });
+      item.focus({ preventScroll: true });
+      pickFloor(roomId);
+      if (calledTimer !== null) {
+        view.clearTimeout(calledTimer);
+      }
+      calledTimer = view.setTimeout(() => {
+        pickFloor(null);
+        calledTimer = null;
+      }, calledGlowMs);
+      return;
+    }
     item.scrollIntoView({
       block: "center",
       behavior: still ? "auto" : "smooth",
@@ -497,8 +526,6 @@ export function createResultView(options: ResultViewOptions): ResultView {
     item.dataset.creature = roomId;
     item.dataset.standsOut = standsOutFor ?? "none";
     item.id = `result-floor-${roomId}`;
-    // Its swapped repeat, if any, is lit in the colour of its creature.
-    item.dataset.creature = roomId;
     item.tabIndex = -1;
     picksFloor(item, roomId);
     const offer = floor.swappedRepeat;
@@ -513,6 +540,13 @@ export function createResultView(options: ResultViewOptions): ResultView {
           make("div", "result-controls", [swapButton]),
         ]),
       );
+    }
+    // The chart shows each floor's levels, so a floor's words are shown only when they offer
+    // something the chart cannot: the swapped repeat, or its outcome. The rest are read out.
+    const shown = offer !== null || floor.repeat !== null;
+    item.dataset.shown = String(shown);
+    if (!shown) {
+      item.classList.add("result-spoken");
     }
     if (floor.repeat !== null) {
       // The floor was visited again with the headphones swapped: both runs, side by side.
@@ -584,25 +618,95 @@ export function createResultView(options: ResultViewOptions): ResultView {
     );
   };
 
+  /** The headphone traits as the chart draws them. */
+  const curveTraitsOf = (found: HeadphoneTraits | null): CurveTraits => {
+    const rows: { label: string; value: string }[] = [];
+    if (found?.delay) {
+      rows.push({
+        label: headphoneTraitsCopy.delayLabel,
+        value: delayShortLabel(found.delay.roundedMs),
+      });
+    }
+    if (found?.balance) {
+      rows.push({
+        label: headphoneTraitsCopy.balanceLabel,
+        value: balanceShortLabel(found.balance),
+      });
+    }
+    return { rows, quietCutDb: found?.quietCut?.levelDb ?? null };
+  };
+
+  const traitsCache = new WeakMap<VisitToSave["visitLog"], HeadphoneTraits>();
+  const traitsOf = (
+    log: VisitToSave["visitLog"] | null,
+  ): HeadphoneTraits | null => {
+    if (log === null) {
+      return null;
+    }
+    const cached = traitsCache.get(log);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const computed = headphoneTraitsOf(log);
+    traitsCache.set(log, computed);
+    return computed;
+  };
+
   /** Draws the picture and the line about the earlier visit. Called on every change of the name. */
   const drawPicture = (list: SavedVisitList, entering: boolean): void => {
     const picture = pictureNow(list);
     shownPicture = picture;
     if (picture === null) {
       drawing.replaceChildren();
+      floorReadouts.clear();
+      curveReadout.textContent = "";
       drawnKey = null;
       return;
     }
-    const curve = resultCurve(picture);
+    floorReadouts.clear();
+    for (const floor of picture.floors) {
+      floorReadouts.set(
+        floor.room.roomId,
+        `${floor.roomName} · ${floor.pitchLabel} — ${resultPageCopy.leftLabel} ${floor.left.valueLabel} · ${resultPageCopy.rightLabel} ${floor.right.valueLabel}`,
+      );
+    }
+    const shownLog = shownSaved?.visitLog ?? live?.visitLog ?? null;
+    const traitsNow = curveTraitsOf(traitsOf(shownLog));
+    const curve = resultCurve(
+      picture,
+      traitsNow.quietCutDb === null ? [] : [traitsNow.quietCutDb],
+    );
     const standingOut = new Map(
       focusOf(picture)?.points.map(
         (point) => [point.roomId, point.kind] as const,
       ) ?? [],
     );
-    const key = JSON.stringify([curve, [...standingOut]]);
+    const key = JSON.stringify([curve, [...standingOut], traitsNow]);
     if (entering || key !== drawnKey) {
       drawnKey = key;
-      drawing.replaceChildren(drawResultCurve(doc, curve, { standingOut }));
+      const svgElement = drawResultCurve(doc, curve, {
+        standingOut,
+        traits: traitsNow,
+      });
+      for (const column of svgElement.querySelectorAll<SVGGElement>(
+        ".result-curve-column",
+      )) {
+        const roomId = column.getAttribute("data-room") as GhostSoundId | null;
+        if (roomId === null) {
+          continue;
+        }
+        column.addEventListener("pointerenter", () => {
+          pickFloor(roomId);
+        });
+        column.addEventListener("pointerleave", () => {
+          pickFloor(null);
+        });
+        column.addEventListener("click", () => {
+          callFloor(roomId);
+        });
+      }
+      drawing.replaceChildren(svgElement);
+      curveReadout.textContent = "";
     }
     const typedSomething = shownSaved === null && nameInput.value.trim() !== "";
     setLine(
@@ -683,7 +787,7 @@ export function createResultView(options: ResultViewOptions): ResultView {
 
   /** The headphone rows of the shown visit; the section is hidden when it can tell nothing. */
   function drawTraits(log: VisitToSave["visitLog"] | null): void {
-    const found = log === null ? null : headphoneTraitsOf(log);
+    const found = traitsOf(log);
     const rows: HTMLElement[] = [];
     const row = (label: string, value: string, note: string | null): void => {
       rows.push(
@@ -841,7 +945,16 @@ export function createResultView(options: ResultViewOptions): ResultView {
     drawSavedList(list);
   }
 
+  let nameInputTimer: number | null = null;
+  const cancelNameDebounce = (): void => {
+    if (nameInputTimer !== null) {
+      view.clearTimeout(nameInputTimer);
+      nameInputTimer = null;
+    }
+  };
+
   const save = (): void => {
+    cancelNameDebounce();
     if (live === null || shownSaved !== null) {
       return;
     }
@@ -855,7 +968,11 @@ export function createResultView(options: ResultViewOptions): ResultView {
   };
 
   nameInput.addEventListener("input", () => {
-    drawPicture(archive.list(), false);
+    cancelNameDebounce();
+    nameInputTimer = view.setTimeout(() => {
+      nameInputTimer = null;
+      drawPicture(archive.list(), false);
+    }, 150);
   });
   nameInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
@@ -896,6 +1013,9 @@ export function createResultView(options: ResultViewOptions): ResultView {
     savedHeading.focus({ preventScroll: true });
   });
   savePictureButton.addEventListener("click", () => {
+    if (savePictureButton.disabled) {
+      return;
+    }
     const picture = shownPicture;
     const section = drawing.querySelector("svg");
     if (picture === null || section === null) {
@@ -908,6 +1028,8 @@ export function createResultView(options: ResultViewOptions): ResultView {
         : typedName === ""
           ? null
           : typedName;
+    savePictureButton.disabled = true;
+    savePictureButton.setAttribute("aria-busy", "true");
     setLine(pictureStatus, null);
     void savePictureAsImage({
       doc,
@@ -918,12 +1040,17 @@ export function createResultView(options: ResultViewOptions): ResultView {
         headphoneName === null
           ? null
           : { label: resultPageCopy.headphonesLabel, name: headphoneName },
-    }).then((savedAsImage) => {
-      setLine(
-        pictureStatus,
-        savedAsImage ? null : resultPageCopy.pictureNotSavedLine,
-      );
-    });
+    })
+      .then((savedAsImage) => {
+        setLine(
+          pictureStatus,
+          savedAsImage ? null : resultPageCopy.pictureNotSavedLine,
+        );
+      })
+      .finally(() => {
+        savePictureButton.disabled = false;
+        savePictureButton.removeAttribute("aria-busy");
+      });
   });
   backButton.addEventListener("click", () => {
     options.onBack();
@@ -954,6 +1081,7 @@ export function createResultView(options: ResultViewOptions): ResultView {
       }
     },
     clear() {
+      cancelNameDebounce();
       if (live === null && element.hidden !== false) {
         return;
       }
@@ -967,6 +1095,8 @@ export function createResultView(options: ResultViewOptions): ResultView {
       element.hidden = true;
       drawing.replaceChildren();
       floorItems.clear();
+      floorReadouts.clear();
+      curveReadout.textContent = "";
       if (calledTimer !== null) {
         view.clearTimeout(calledTimer);
         calledTimer = null;

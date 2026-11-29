@@ -121,10 +121,23 @@ export function rollCallNotHeardLines(
 }
 
 /**
- * What the house says when a creature's sound was caught: who, the side, the pitch and the level.
- * Said only after the answer has been taken.
+ * What the house shows when a creature's sound was caught: its name, the pitch and the level. The
+ * doorway of its side shows where it came from, so the line leaves the side out. Said only after
+ * the answer has been taken.
  */
 export function creatureCaughtLine(
+  roomId: GhostSoundId,
+  frequencyHz: number,
+  levelDb: number,
+): string {
+  return `${creatureCopy[roomId].name}: ${pitchLabel(frequencyHz)}, ${relativeLevelLabel(levelDb)}.`;
+}
+
+/**
+ * The same catch as a screen reader gives it, in full, with the side: it is not shown, so that a
+ * visitor who cannot see the doorway still hears where the sound came from.
+ */
+export function creatureCaughtSpokenLine(
   roomId: GhostSoundId,
   side: AnswerSide,
   frequencyHz: number,
@@ -135,22 +148,28 @@ export function creatureCaughtLine(
 
 /**
  * What each creature calls out as it gets away (the game layer, 2026-11-17). It is the creature's
- * own glee and never about the visitor: the house never mocks a missed sound (wording.md).
+ * own glee and never about the visitor: the house never mocks a missed sound (wording.md). Only
+ * the glee is said here, since "got away" already says the rest.
  */
 export const creatureTauntLine: Readonly<Record<GhostSoundId, string>> =
   Object.freeze({
-    cellar: "Knock, knock, and off it goes.",
-    corridor: "Ooo-ooh, it floats away.",
-    nursery: "Tee-hee, it tinkles off.",
-    stairs: "Scritch-scritch, and away.",
-    attic: "Eek, off it flits.",
+    cellar: "Knock, knock.",
+    corridor: "Ooo-ooh.",
+    nursery: "Tee-hee.",
+    stairs: "Scritch-scritch.",
+    attic: "Eek.",
   });
 
 /**
- * What the house says when a creature's sound went by unanswered: it got away, and its taunt.
+ * What the house shows when a creature's sound went by unanswered: it got away, and its taunt.
  * Said only once its time to answer is over.
  */
-export function creatureSlippedLine(
+export function creatureSlippedLine(roomId: GhostSoundId): string {
+  return `${creatureCopy[roomId].name} got away. ${creatureTauntLine[roomId]}`;
+}
+
+/** The same miss as a screen reader gives it, with the side the sound came from. */
+export function creatureSlippedSpokenLine(
   roomId: GhostSoundId,
   side: AnswerSide,
 ): string {
@@ -205,8 +224,15 @@ export const oneRoomCopy = Object.freeze({
   shelfLabel: "Who is in the room",
   /** On the card of a creature whose search is over. */
   goneLabel: "Gone home",
-  /** The marks under the two bars of a card: the quietest catch on each side. */
-  sideMarks: Object.freeze({ left: "L", right: "R" }),
+  listeningRecord: Object.freeze({
+    /** Under the cards while the visit is paused, before a creature is chosen. */
+    choosePrompt: "Choose a creature to see its quietest catch on each side.",
+    quietestCatch: "Quietest catch",
+    noCatches: "No catches yet",
+    louder: "Louder",
+    quieter: "Quieter",
+    earMarks: Object.freeze({ left: "Left", right: "Right" }),
+  }),
 });
 
 /** A creature's catches on its card: "4 caught". */

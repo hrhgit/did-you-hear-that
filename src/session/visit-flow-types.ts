@@ -98,8 +98,8 @@ export interface VisitFlow {
   playHeadphoneCheck(): void;
   /** Headphone check: the visitor's answer to "Which side was the hiss on?". Ignored until a check has been played. */
   answerHeadphoneCheck(answer: HeadphoneCheckAnswer): void;
-  /** Goes on to the next stage when the snapshot's `canProceed` is true. Does nothing otherwise. */
-  proceed(): void;
+  /** Goes on when `canProceed` is true. To skip practice, this must be called from the rules. */
+  proceed(options?: { readonly skipPractice?: boolean }): void;
   /**
    * In a room: the visitor names a side. `pressedAtMs` is the input event's `timeStamp`, on the
    * clock of the timer. Returns nothing and changes nothing visible unless it scores a trial.
@@ -500,7 +500,7 @@ export interface VisitLog {
   /** The seed of this visit. With the log's answers it reproduces every trial. */
   readonly visitSeed: number;
   /** Absent in visits made with the original staircase method. */
-  readonly searchMethod?: "quick" | "adaptive";
+  readonly searchMethod?: "quick" | "adaptive" | "joint-v1";
   /** The rooms in visit order. */
   readonly rooms: readonly VisitRoom[];
   /** Every calibration kept during the visit, in order. */

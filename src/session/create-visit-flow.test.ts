@@ -3154,6 +3154,43 @@ describe("createVisitFlow: practice (audible-start, light plan)", () => {
       ? "left"
       : null;
 
+  it("skips practice only from the rules and keeps the choice if the room restarts", async () => {
+    const harness = createHarness({
+      roomsTogetherMaxCount: visitFlowConfig.roomsTogetherMaxCount,
+      searchMethod: undefined,
+    });
+    await toHeadphoneCheck(harness);
+    await checkHeadphones(harness);
+    harness.flow.proceed({ skipPractice: true });
+    expect(stageOf(harness)).toBe("headphoneCheck");
+
+    harness.flow.proceed();
+    harness.flow.proceed({ skipPractice: true });
+    await harness.settle();
+    expect(practiceOf(harness)).toMatchObject({ phase: "counting" });
+    playRoom(
+      harness,
+      () => null,
+      () => harness.presented.length > 0,
+    );
+
+    harness.backend.fire("deviceChanged");
+    harness.flow.resume();
+    await harness.settle();
+    await calibrate(harness);
+    await checkHeadphones(harness);
+    harness.flow.proceed();
+    await harness.settle();
+    expect(practiceOf(harness)).toMatchObject({ phase: "counting" });
+    playRoom(
+      harness,
+      () => null,
+      () => harness.presented.length > 1,
+    );
+    expect(harness.presented).toHaveLength(2);
+    expect(practicePresented(harness)).toEqual([]);
+  });
+
   it("practises each ear at the anchor before counting, gives a ripple for each catch, and logs it apart from the trials", async () => {
     const harness = createHarness();
     await toRoom(harness);
@@ -3741,10 +3778,31 @@ describe('createVisitFlow: one room in which the creatures take turns (one-room 
     }
   }, 60_000);
 
-  it("estimates both sides with the default search when one side only gets Good", async () => {
+  it("uses all ten positions by default and preserves an isolated right-side difference", async () => {
+    const harness = createHarness({ ...allTogether, searchMethod: undefined });
+    const result = await toResult(harness, (trial) => {
+      const edge = trial.roomIndex === 4 && trial.ear === "right" ? -8 : -27;
+      return trial.kind === "sound" &&
+        trial.levelDb !== null &&
+        trial.levelDb >= edge
+        ? trial.ear
+        : null;
+    });
+    expect(result.visitLog.searchMethod).toBe("joint-v1");
+    expect(result.summary.rooms).toHaveLength(5);
+    for (const room of result.summary.rooms) {
+      expect(room.left.state).toBe("found");
+      expect(room.right.state).toBe("found");
+      if (room.room.roomIndex === 4)
+        expect(room.rightMinusLeftDb).toBeGreaterThan(12);
+      else expect(Math.abs(room.rightMinusLeftDb!)).toBeLessThan(8);
+    }
+  }, 60_000);
+
+  it("reproduces the legacy adaptive visit when one side only gets Good", async () => {
     const harness = createHarness({
       ...allTogether,
-      searchMethod: undefined,
+      searchMethod: "adaptive",
       roomTimeLimitMs: undefined,
       // The answers sit on the edges of the grades; a live offset would move them across.
       fixedTimingOffset: true,

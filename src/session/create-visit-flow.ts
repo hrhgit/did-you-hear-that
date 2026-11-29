@@ -37,6 +37,7 @@ import type {
   UnsupportedReason,
 } from "../audio/output/output-types";
 import { createWebAudioBackend } from "../audio/output/web-audio-backend";
+import { createJointListeningField } from "../engine/joint-listening-field";
 import type { HearingSearchMethod, RoomResult } from "../engine/search-types";
 import { createThresholdSearch } from "../engine/threshold-search";
 import { createCalibrationController } from "./calibration-controller";
@@ -60,7 +61,12 @@ import type {
   PractisedRoomRunner,
 } from "./practised-room-runner";
 import { createPractisedRoomsRunner } from "./practised-room-runner";
-import type { LatestOffset, PresentedTrial, RoomTrack } from "./room-runner";
+import type {
+  LatestOffset,
+  PresentedTrial,
+  RoomClockReading,
+  RoomTrack,
+} from "./room-runner";
 import { createMixedRoomRunner } from "./room-runner";
 import { roomSearchCapDb } from "./room-search-cap";
 import { roomSearchFloorDb } from "./room-search-floor";
@@ -109,19 +115,19 @@ import { visitRooms } from "./visit-rooms";
 
 export type { PresentedTrial } from "./room-runner";
 
+interface VisitObservers {
+  /** The sound or silent window that has just been scheduled, including practice and repeats. */
+  readonly onTrialPresented?: (trial: FlowPresentedTrial) => void;
+  readonly onRoomClock?: (reading: RoomClockReading) => void;
+}
+
 /**
  * For tests and, later, the robot spec. Never passed by src/ui (D26). In place of the window it
  * takes the backend to build the output shell on, or the output shell itself.
  */
-export type VisitFlowTestOptions = {
+export type VisitFlowTestOptions = VisitObservers & {
   readonly timer: Timer;
   readonly seed: number;
-  /**
-   * Called when a trial's window is set, with what a listener needs to answer it: in the rooms of
-   * the visit and in a swapped repeat, with the earpiece of the sound (swapped-repeat R8.7). A
-   * listener typed for `PresentedTrial` still fits it.
-   */
-  readonly onTrialPresented?: (trial: FlowPresentedTrial) => void;
   /**
    * In place of `visitFlowConfig.roomsTogetherMaxCount`: how many rooms' searches take turns in one
    * room run at most. 1 runs the rooms one after another, as before the one-room spec.
@@ -142,12 +148,12 @@ export type VisitFlowTestOptions = {
    */
   readonly fixedTimingOffset?: boolean;
 } & (
-  | { readonly backend: AudioBackend }
-  | {
-      /** An output without the music's calls has the hiss as its only calibration sound. */
-      readonly output: AudioOutput & Partial<CalibrationMusicOutput>;
-    }
-);
+    | { readonly backend: AudioBackend }
+    | {
+        /** An output without the music's calls has the hiss as its only calibration sound. */
+        readonly output: AudioOutput & Partial<CalibrationMusicOutput>;
+      }
+  );
 
 /** Seeds are drawn as `floor(u × 2³²)`, every whole number a seed may be (D19). */
 const seedRangeCount = 0x100000000;
@@ -279,7 +285,11 @@ interface Visit {
   readonly timer: Timer;
   /** The rooms whose search has finished, by room index. */
   readonly finishedRooms: Map<number, RoomResult>;
+  /** Shared across room groups only while the same calibration is kept. */
+  listeningField?: ReturnType<typeof createJointListeningField>;
   rulesShown: boolean;
+  /** The visitor's choice on the rules screen, kept if the room has to restart. */
+  skipPractice: boolean;
   /** True once a calibration of this visit follows a device change. */
   calibrationAgain: boolean;
   /** True from entering calibration until the visitor starts the calibration sound. */
@@ -338,7 +348,7 @@ function quickBaselineMs(visit: Visit): number | undefined {
  * Throws a `RangeError` for a seed that is not a whole number from 0 to 2³² − 1 (R2.2).
  */
 export function createVisitFlow(
-  options: VisitFlowOptions | VisitFlowTestOptions,
+  options: (VisitFlowOptions & VisitObservers) | VisitFlowTestOptions,
 ): VisitFlow {
   const flowRandom = createSeededRandom(options.seed);
   const { timer } = options;
@@ -365,11 +375,10 @@ export function createVisitFlow(
   }
   const searchMethod =
     ("searchMethod" in options ? options.searchMethod : undefined) ??
-    "adaptive";
+    "joint-v1";
   /** Whether several rooms' searches take turns in one room (one-room design.md, D1). */
   const together = roomsTogetherMaxCount > 1;
-  const onTrialPresented =
-    "onTrialPresented" in options ? options.onTrialPresented : undefined;
+  const onTrialPresented = options.onTrialPresented;
   // Browser visits own the full output. The listening and simulation tools keep their
   // explicit calibration controls.
   const { output, opening } = (() => {
@@ -819,6 +828,13 @@ export function createVisitFlow(
         outcome.rangeReport.rooms[id].floorLevelDb,
       ]),
     ) as Record<GhostSoundId, number>;
+    if (searchMethod === "joint-v1") {
+      current.listeningField = createJointListeningField(
+        current.rooms
+          .filter((r) => !current.finishedRooms.has(r.roomIndex))
+          .map((r) => r.frequencyHz),
+      );
+    }
     current.lastCalibration = current.recorder.calibrationKept({
       settingDb: outcome.settingDb,
       roomTopLevelDb,
@@ -1270,6 +1286,7 @@ export function createVisitFlow(
       } else {
         output.beginRoom();
       }
+      const field = current.listeningField;
       const tracks: RoomTrack[] = [];
       const practised: PractisedRoom[] = [];
       const members: Member[] = [];
@@ -1290,6 +1307,7 @@ export function createVisitFlow(
         const engineSeed = drawSeed(current.source);
         const search = createThresholdSearch({
           method: searchMethod,
+          ...(field && { joint: { field, frequencyHz: room.frequencyHz } }),
           settings: {
             ...hearingMethodConfig,
             capRelativeToAnchorDb: searchCapDb,
@@ -1400,6 +1418,7 @@ export function createVisitFlow(
               : { standing: current.rhythm.standing() }),
           });
         },
+        onClockReading: options.onRoomClock,
         trackFinished: roomFinished(current),
         finished: roomRunFinished(current),
         ...(roomTimeLimitMs === null ? {} : { timeLimitMs: roomTimeLimitMs }),
@@ -1463,8 +1482,7 @@ export function createVisitFlow(
         },
         ...presented,
       });
-      // Practice first: each ear hears each room's sound until it catches it, and nothing of it
-      // counts. Then the searches above run (audible-start, light plan of 2026-11-16).
+      // Practice, when chosen, plays each room's sound in both ears before the searches begin.
       const runner = createPractisedRoomsRunner({
         output,
         timer: current.timer,
@@ -1473,6 +1491,7 @@ export function createVisitFlow(
         recorder: current.recorder,
         latestOffset: current.latestOffset,
         counting,
+        skipPractice: current.skipPractice,
         beat: beatTimingOf(current),
         practiceScored: (entry) => {
           const room = roomAt(current, entry.roomIndex);
@@ -1589,6 +1608,7 @@ export function createVisitFlow(
           loudNetAnswersMs: [],
           finishedRooms: new Map(),
           rulesShown: false,
+          skipPractice: false,
           calibrationAgain: false,
           calibrationFresh: true,
           keepRefusal: null,
@@ -1737,10 +1757,14 @@ export function createVisitFlow(
       });
     },
 
-    proceed() {
+    proceed({ skipPractice = false } = {}) {
       step(() => {
         const current = visit;
-        if (current === null || !canProceed()) {
+        if (
+          current === null ||
+          !canProceed() ||
+          (skipPractice && stage !== "rules")
+        ) {
           return;
         }
         switch (stage) {
@@ -1753,6 +1777,9 @@ export function createVisitFlow(
             }
             return;
           case "rules":
+            current.skipPractice = skipPractice;
+            startRoom();
+            return;
           case "betweenRooms":
             startRoom();
             return;
@@ -1922,7 +1949,7 @@ export function createVisitFlow(
             return engineSeed;
           },
           latestOffset: current.latestOffset,
-          ...(log.searchMethod === "adaptive"
+          ...(log.searchMethod === "adaptive" || log.searchMethod === "joint-v1"
             ? {
                 timingOffsetMs: () => current.timingOffset.offsetMs(),
                 baselineMs: () => quickBaselineMs(current),

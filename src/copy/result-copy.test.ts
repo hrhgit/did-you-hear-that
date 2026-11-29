@@ -804,9 +804,7 @@ describe("playableFloorLine (audible-start R22)", () => {
   it("says the house stops there at this volume, names wireless headphones, and asks nothing", () => {
     for (const sides of [["left"], ["right"], ["left", "right"]] as const) {
       const line = playableFloorLine(sides) ?? "";
-      expect(line).toContain(
-        "as quiet as the house can play through these headphones at this volume",
-      );
+      expect(line).toContain("the limit of this visit");
       expect(line).toContain("Wireless headphones");
       expect(line).not.toMatch(/Bluetooth|\?/);
       expect(findBannedTerms(line, bannedTerms)).toEqual([]);

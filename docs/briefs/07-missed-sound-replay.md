@@ -22,7 +22,6 @@ The moment before the visitor leaves. The house plays back every sound they did 
 
 ## Out of scope
 
-- The no-headphone replay mode, which replays a whole recorded visit silently.
 
 ## Done when
 

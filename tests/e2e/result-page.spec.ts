@@ -267,14 +267,20 @@ test.describe("the result of a visit", () => {
   });
 
   test("draws every state of a wing in its own way", async ({ page }) => {
+    const caughtFloorDb = fullVisit.summary.rooms.find(
+      (room) => room.room.roomId === "attic",
+    )!.searchFloorDb!;
     const mixed = withEars(fullVisit, {
+      corridor: {
+        right: { ...counts, state: "betterThanFloor" },
+      },
       attic: {
         left: { ...counts, state: "betterThanFloor" },
         right: { ...counts, state: "worseThanCap" },
       },
       stairs: {
         left: { ...counts, state: "unreliable", reasons: ["trialLimit"] },
-        right: { ...counts, state: "found", thresholdDb: -40 },
+        right: { ...counts, state: "found", thresholdDb: caughtFloorDb },
       },
       nursery: {
         left: { ...counts, state: "found", thresholdDb: -10 },
@@ -284,9 +290,10 @@ test.describe("the result of a visit", () => {
     await openSheet(page, mixed);
     await settle(page);
 
-    // Past either end of the search, a mark beyond that end of the sky; no level, a hollow mark.
+    // A caught minimum is an ear marker on the scale. Unmeasured results sit above it.
     for (const [roomId, side, mark] of [
       ["attic", "left", "betterThanFloor"],
+      ["corridor", "right", "betterThanFloor"],
       ["attic", "right", "worseThanCap"],
       ["stairs", "left", "unreliable"],
       ["stairs", "right", "found"],
@@ -299,8 +306,23 @@ test.describe("the result of a visit", () => {
     expect(await heightOf(page, "attic", "right")).toBeGreaterThan(
       await heightOf(page, "stairs", "right"),
     );
-    expect(await heightOf(page, "attic", "left")).toBeLessThan(
-      await heightOf(page, "stairs", "right"),
+    const leftMinimum = drawnPoint(page, "attic", "left");
+    const rightMinimum = drawnPoint(page, "corridor", "right");
+    await expect(leftMinimum).toHaveJSProperty("localName", "circle");
+    await expect(rightMinimum).toHaveJSProperty("localName", "rect");
+    await expect(leftMinimum).toHaveAttribute("fill", "var(--curve-left)");
+    await expect(rightMinimum).toHaveAttribute("fill", "var(--curve-right)");
+    const measuredHeight = await heightOf(page, "stairs", "right");
+    expect(await heightOf(page, "attic", "left")).toBeCloseTo(
+      measuredHeight,
+      3,
+    );
+    expect(await heightOf(page, "corridor", "right")).toBeCloseTo(
+      measuredHeight,
+      3,
+    );
+    await expect(floorWords(page, "attic")).toContainText(
+      `Caught at −${Math.abs(caughtFloorDb)} dB`,
     );
     await expect(
       floorWords(page, "stairs").locator(
@@ -571,12 +593,13 @@ test.describe("the result of a visit", () => {
     await expect(page.locator(".result-figure .result-status")).toBeHidden();
   });
 
-  test("puts a moonbeam on the pitch whose words the visitor points at", async ({
+  test("puts a moonbeam on the pitch whose words take the focus", async ({
     page,
   }) => {
     await openSheet(page, quickVisit);
     const svg = page.locator(".result-curve-svg");
-    await floorWords(page, "attic").hover();
+    // The chart shows these floors, so their words are read out only; the focus still picks.
+    await floorWords(page, "attic").focus();
     await expect(svg).toHaveAttribute("data-picking", "true");
     await expect(drawnColumn(page, "attic")).toHaveAttribute(
       "data-picked",
@@ -586,7 +609,7 @@ test.describe("the result of a visit", () => {
       "data-picked",
       "false",
     );
-    await page.mouse.move(0, 0);
+    await floorWords(page, "attic").blur();
     await expect(svg).toHaveAttribute("data-picking", "false");
   });
 

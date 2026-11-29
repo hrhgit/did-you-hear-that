@@ -1,13 +1,40 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { link, mkdir, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
+import {
+  isJournalEntry,
+  type JournalEntry,
+} from "./src/session/visit-journal-entry.ts";
 
-const visitLogDir = join(import.meta.dirname, "logs", "visits");
+/** Publish a complete event atomically. The sequence in the filename orders concurrent
+ * deliveries and makes retries safe, even when multiple dev servers share this directory. */
+async function storeJournalEntry(root: string, entry: JournalEntry) {
+  const directory = join(root, "live", entry.visit);
+  await mkdir(directory, { recursive: true });
+  const target = join(
+    directory,
+    String(entry.sequence).padStart(8, "0") + ".json",
+  );
+  const temp = join(directory, randomUUID() + ".tmp");
+  try {
+    await writeFile(temp, JSON.stringify(entry, null, 2), { flag: "wx" });
+    try {
+      await link(temp, target);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+    }
+  } finally {
+    await unlink(temp).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== "ENOENT") throw error;
+    });
+  }
+}
+
 /** The largest body the dev visit log reads: a few hundred visits, far beyond a real archive. */
 const visitLogBodyMaxBytes = 20 * 1024 * 1024;
-const visitLogKinds = new Set(["finished", "saved"]);
+const visitLogKinds = new Set(["finished", "saved", "event"]);
 
 /**
  * Development only: writes what `src/ui/visit/send-dev-visit-log.ts` sends into `logs/visits/`
@@ -16,7 +43,7 @@ const visitLogKinds = new Set(["finished", "saved"]);
  * page again only overwrites it. Only JSON from the dev server's own page is taken: another site
  * cannot send JSON without a preflight this endpoint never approves, and its Origin is refused.
  */
-function devVisitLog(): Plugin {
+export function devVisitLog(visitLogDir: string): Plugin {
   return {
     name: "dev-visit-log",
     apply: "serve",
@@ -58,7 +85,10 @@ function devVisitLog(): Plugin {
             }
             try {
               await mkdir(visitLogDir, { recursive: true });
-              if (kind === "saved") {
+              if (kind === "event") {
+                if (!isJournalEntry(body)) return refuse(400);
+                await storeJournalEntry(visitLogDir, body);
+              } else if (kind === "saved") {
                 if (
                   !Array.isArray(body) ||
                   !body.every(
@@ -109,8 +139,9 @@ function devVisitLog(): Plugin {
 export default defineConfig({
   base: "./",
   build: { outDir: "dist", emptyOutDir: true },
-  plugins: [devVisitLog()],
+  plugins: [devVisitLog(join(import.meta.dirname, "logs", "visits"))],
   server: {
+    watch: { ignored: ["**/logs/visits/**"] },
     // Vite's own defaults, and the visit logs, which hold hearing results.
     fs: {
       deny: [

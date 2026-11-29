@@ -1705,13 +1705,19 @@ describe("createMixedRoomRunner, the time limit of the counting (2026-11-20)", (
 
   it("ends the run at the limit when it falls in a gap, cuts off every open search and plays nothing more", async () => {
     const shell = await calibratedShell();
+    const readings: unknown[] = [];
     const first = cuttableSearch(manyTrials(10_000));
     const second = cuttableSearch(manyTrials(10_000));
     const run = mixedOn(
       shell,
       [first.search, second.search],
       scriptedTurns([0, 0, 0]),
-      { overrides: { timeLimitMs: 4000 } },
+      {
+        overrides: {
+          timeLimitMs: 4000,
+          onClockReading: (reading) => readings.push(reading),
+        },
+      },
     );
     run.runner.start();
     run.advance(3999);
@@ -1723,6 +1729,10 @@ describe("createMixedRoomRunner, the time limit of the counting (2026-11-20)", (
       "trackFinished:corridor",
       "trackFinished:stairs",
       "finished",
+    ]);
+    expect(readings).toEqual([
+      { phase: "running", usedMs: 0, remainingMs: 4000 },
+      { phase: "expired", usedMs: 4000, remainingMs: 0 },
     ]);
     expect(first.cutOffs.count).toBe(1);
     expect(second.cutOffs.count).toBe(1);

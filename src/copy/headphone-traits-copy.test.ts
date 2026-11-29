@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { bannedTerms } from "../config/banned-terms";
 import {
   balanceOffsetLine,
+  balanceShortLabel,
   delayLine,
+  delayShortLabel,
   headphoneTraitsCopy,
   quietCutLine,
 } from "./headphone-traits-copy";
@@ -44,6 +46,20 @@ describe("headphone traits copy", () => {
     expect(() => delayLine(Number.NaN, "quick")).toThrow(RangeError);
     expect(() => quietCutLine(Number.POSITIVE_INFINITY)).toThrow(RangeError);
     expect(() => balanceOffsetLine("left", Number.NaN)).toThrow(RangeError);
+  });
+
+  it("words the traits short for the chart", () => {
+    expect(delayShortLabel(0)).toBe("Quick");
+    expect(delayShortLabel(140)).toBe("140 ms");
+    expect(balanceShortLabel({ kind: "even" })).toBe("Even");
+    expect(
+      balanceShortLabel({
+        kind: "offset",
+        quieterSide: "right",
+        offsetDb: 6.4,
+      }),
+    ).toBe("Right +6 dB");
+    expect(() => delayShortLabel(Number.NaN)).toThrow(RangeError);
   });
 
   it("keeps the fixed lines", () => {

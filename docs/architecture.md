@@ -60,7 +60,7 @@ The visit as a state machine: entry, calibration, headphone check, rules, rooms,
 The rooms of a visit run together as one room (`.kiro/specs/one-room/`): up to `visitFlowConfig.roomsTogetherMaxCount` threshold searches, one for each pitch, take turns in one room run. The roll call practises every pitch first; then a seeded draw after every scored trial says whose trial comes next. Each pitch stays a room of the visit log, so the replay, the result and the swapped repeat read the log as before. With the count at 1 the rooms run one after another.
 
 - Asks the engine for the next trial, asks the output to play it, waits for an answer or for the response window to close, and tells the engine the outcome.
-- Records every trial in a visit log: time, room, ear, level, outcome. The replay, the result page, the stored result and the no-headphone replay mode are all drawn from this log.
+- Records every trial in a visit log: time, room, ear, level, outcome. The replay, the result page and the stored result are all drawn from this log.
 - Reads the clock only through an injected timer, so tests can run a whole visit instantly.
 
 ### ui
@@ -98,7 +98,7 @@ The cap is the lower of two limits: a level relative to the anchor, and an absol
 | No UI framework | Five or six screens, mostly custom drawing. A framework would add dependencies and little else |
 | Synthesis as pure functions rather than Web Audio node graphs | Lets the same code be rendered and measured in Node, which is what the spectrum hook needs |
 | The engine never sees time or audio | Makes property tests fast and makes "it always ends" provable by test |
-| One visit log as the source for replay, result, storage and replay mode | Four features read the same record, so they cannot disagree |
+| One visit log as the source for replay, result and storage | Three features read the same record, so they cannot disagree |
 | Ambient motion gets a separate seed and no access to the trial schedule | The simplest way to make "the picture does not leak the sound" true by construction, then confirmed by a property test |
 | Robot hooks live in a module that production never loads | Keeps a test backdoor from becoming a way to cheat or a leak |
 | English only | Submission materials must be in English |

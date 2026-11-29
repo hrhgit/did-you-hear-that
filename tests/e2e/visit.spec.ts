@@ -114,6 +114,7 @@ test.describe(`a visit at ${address}`, () => {
     await button(page, rulesCopy.enterButton).click();
     await expect(roomPicture(page)).toBeVisible();
     await expect(rollCallHeading(page)).toHaveText(rollCallCopy.heading);
+    await expect(page.getByRole("timer")).toBeHidden();
     await expect(page.locator(".visit-practice-lines p")).toHaveText([
       ...rollCallCopy.lines,
     ]);
@@ -129,9 +130,9 @@ test.describe(`a visit at ${address}`, () => {
     await expect(cards).toHaveCount(creatures.length);
     for (const [index, id] of creatures.entries()) {
       const card = cards.nth(index);
-      await expect(
-        card.getByRole("img", { name: creatureIntroLine(id), exact: true }),
-      ).toBeVisible();
+      await expect(card.getByRole("button")).toHaveAccessibleDescription(
+        creatureIntroLine(id),
+      );
       await expect(card.locator(".creature-name")).toHaveText(
         creatureCopy[id].name,
       );
@@ -157,6 +158,28 @@ test.describe(`a visit at ${address}`, () => {
       otherOriginRequests: [],
       pageErrors: [],
     });
+  });
+
+  test("skips the roll call from the rules and enters the game with the score showing", async ({
+    page,
+  }) => {
+    const record = await openPage(page, address);
+    await enterHouse(page);
+    const skip = button(page, rulesCopy.skipPracticeButton);
+    await expect(skip).toBeHidden();
+    await checkHeadphones(page);
+    await expect(skip).toBeVisible();
+    await expect(button(page, rulesCopy.enterButton)).toBeVisible();
+    await expectNoHorizontalScroll(page);
+
+    await skip.click();
+    await expect(roomPicture(page)).toBeVisible();
+    const countdown = page.getByRole("timer", { name: roomCopy.timeLeftLabel });
+    await expect(countdown).toHaveText(/^([0-4]:[0-5]\d|5:00)$/);
+    await expect(score(page)).toBeVisible();
+    await expect(rollCallHeading(page)).toBeHidden();
+    await expect(skip).toBeHidden();
+    expect(record.pageErrors).toEqual([]);
   });
 
   test("answers the roll call by keyboard or touch and starts counting automatically", async ({
@@ -301,15 +324,17 @@ test.describe(`a visit at ${address}`, () => {
       await expect(card.locator(".creature-status")).toHaveText(
         creatureCaughtCountLine(0),
       );
-      await expect(
-        card.getByRole("img", {
-          name: creatureCardLabel(id, "about", 0, { left: null, right: null }),
-          exact: true,
-        }),
-      ).toBeVisible();
+      await expect(card.getByRole("button")).toHaveAccessibleDescription(
+        creatureCardLabel(id, "about", 0, { left: null, right: null }),
+      );
     }
     await expect(answerButton(page, "left")).toBeVisible();
     await expect(answerButton(page, "right")).toBeVisible();
+    // While a sound may come no card can be chosen: the listening records wait for a pause.
+    await expect(cards.last().getByRole("button")).toBeDisabled();
+    await expect(page.getByRole("button", { pressed: true })).toHaveCount(0);
+    await expect(page.locator(".creature-scale")).toBeHidden();
+    expect(await page.locator(".visit-answer[data-pressed]").count()).toBe(0);
     await expect(page.getByRole("heading")).toHaveCount(0);
     await expectNoHorizontalScroll(page);
     await expectNoSeriousAccessibilityProblem(page);

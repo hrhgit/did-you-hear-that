@@ -187,8 +187,8 @@ p.result-focus-eyebrow {
 
 .result-focus-points {
   display: grid;
-  gap: 0.6rem;
-  margin: 1.1rem 0 0;
+  gap: 0;
+  margin: 1rem 0 0;
   padding: 0;
   list-style: none;
 }
@@ -198,10 +198,8 @@ p.result-focus-eyebrow {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.55rem 0.9rem;
-  padding: 0.55rem 0.8rem 0.6rem 0.55rem;
-  border: 1px solid var(--color-graphite-faint);
-  border-radius: 0.8rem;
-  background: color-mix(in srgb, var(--color-night) 55%, transparent);
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--panel-line);
 }
 
 /* The floor a point is about: it takes the visitor to that floor's words. */
@@ -264,13 +262,25 @@ p.result-turn-back {
   outline: none;
 }
 
-/* The save control under the picture. */
+/* The save control and hover readout under the picture. */
 .result-figure-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem 1.5rem;
-  margin: 1.25rem 0.4rem 0;
+  gap: 0.75rem 1.25rem;
+  margin: 1rem 0.25rem 0;
+}
+
+.result p.result-curve-readout {
+  margin-left: auto;
+  color: var(--color-moonlight);
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: right;
+}
+
+.result-curve-readout:empty {
+  display: none;
 }
 
 /* Saving the picture is a wooden sign, like the way in on the front door. */
@@ -301,29 +311,24 @@ p.result-turn-back {
 
 /*
  * What the picture can and cannot tell. It stands next to the picture at every size and is never
- * folded away. Ruled like the buttons: lines that run a little past their corners.
+ * folded away.
  */
 .result-limits {
-  position: relative;
-  padding: 1.1rem 1rem 1.2rem;
+  padding: 1.25rem 1.35rem;
+  border: 1px solid var(--panel-line);
+  border-radius: 0.9rem;
+  background: linear-gradient(
+    180deg,
+    rgb(28 19 46 / 0.72),
+    rgb(16 11 28 / 0.82)
+  );
+  box-shadow: inset 0 1px 0 rgb(255 240 220 / 0.06);
 }
 
-.result-limits::before,
-.result-limits::after {
-  content: "";
-  position: absolute;
-  border: 0 solid var(--color-graphite);
-  pointer-events: none;
-}
-
-.result-limits::before {
-  inset: 0 -0.4rem;
-  border-width: 1px 0;
-}
-
-.result-limits::after {
-  inset: -0.4rem 0;
-  border-width: 0 1px;
+.result h2.result-limits-heading {
+  margin: 0 0 0.75rem;
+  color: var(--color-hud);
+  font-size: 1.125rem;
 }
 
 .result-limits-list {
@@ -333,9 +338,22 @@ p.result-turn-back {
 }
 
 .result-limits-list li {
+  position: relative;
   margin: 0 0 0.6rem;
-  font-size: 1.0625rem;
+  padding-left: 0.9rem;
+  font-size: 0.9375rem;
   line-height: 1.5;
+}
+
+.result-limits-list li::before {
+  content: "";
+  position: absolute;
+  top: 0.55em;
+  left: 0;
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 50%;
+  background: var(--color-lamp-low);
 }
 
 .result-limits-list li:last-child {
@@ -418,8 +436,12 @@ p.result-turn-back {
 .result-floors {
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--color-graphite-faint);
   list-style: none;
+}
+
+/* Only floors with something the chart cannot show are shown (2026-11-26). */
+.result-floors:has(> [data-shown="true"]) {
+  border-top: 1px solid var(--color-graphite-faint);
 }
 
 .result-floor-words {
@@ -678,27 +700,32 @@ p.result-status {
   font-size: 0.9375rem;
 }
 
-/* A field drawn as one ruled line to write on. */
+/* A field drawn as a recessed dark surface with a warm lower rule. */
 .result-name-input {
   display: block;
   width: 100%;
   max-width: 24rem;
   min-height: 2.75rem;
   margin: 0.4rem 0 0.5rem;
-  padding: 0.4rem 0.1rem;
-  border: 0;
-  border-bottom: 1px solid var(--color-graphite);
-  border-radius: 0;
-  background: none;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--panel-line);
+  border-bottom: 2px solid var(--color-graphite);
+  border-radius: 0.6rem 0.6rem 0 0;
+  background: rgb(18 12 32 / 0.6);
   color: var(--color-moonlight);
   font: inherit;
-  font-size: 1.1875rem;
+  font-size: 1.125rem;
+  transition:
+    border-color 0.25s ease,
+    background-color 0.25s ease;
 }
 
 .result-name-input:focus-visible {
+  border-color: var(--panel-line-strong);
   border-bottom-color: var(--color-lamp);
+  background: rgb(24 16 42 / 0.8);
   outline: 2px solid var(--color-lamp);
-  outline-offset: 0.3rem;
+  outline-offset: 0.25rem;
 }
 
 /* The saved copy lacks a room that was visited again since. */
@@ -724,7 +751,7 @@ p.result-name-hint {
 }
 
 .result-saved-visit {
-  padding: 1rem 0 1.4rem;
+  padding: 1rem 0 1.25rem;
   border-top: 1px solid var(--color-graphite-faint);
 }
 
@@ -741,7 +768,27 @@ p.result-name-hint {
 }
 
 .result-saved-visit .result-controls {
-  margin-top: 1rem;
+  margin-top: 0.85rem;
+}
+
+@media (min-width: 34rem) {
+  .result-saved-visit {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.25rem 1.25rem;
+  }
+
+  .result-saved-visit > .result-saved-when,
+  .result-saved-visit > .result-headphones {
+    grid-column: 1;
+  }
+
+  .result-saved-visit > .result-controls {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin: 0;
+  }
 }
 
 .result-saved .visit-button {
@@ -796,24 +843,42 @@ p.result-name-hint {
 }
 
 /*
- * A wide screen: the picture is wide and stands across the page under the heading, and the words
- * go on below it in one column, read from the top down.
+ * A wide screen: the picture and the limits statement share the top hero row side by side,
+ * followed by the rest of the page in a comfortable reading column.
  */
-@media (min-width: 56rem) {
+@media (min-width: 64rem) {
   .result-page {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 34rem) minmax(0, 1fr);
-    max-width: none;
-    padding: 3rem 2.5rem 5rem;
+    grid-template-columns: minmax(0, 1.65fr) minmax(19rem, 1fr);
+    column-gap: 2.25rem;
+    row-gap: 2rem;
+    align-items: start;
+    max-width: 72rem;
+    padding: 2.75rem 2.5rem 5rem;
   }
 
-  .result-page > * {
-    grid-column: 2;
+  .result-page > :not(.result-spoken) {
+    grid-column: 1 / -1;
+    width: 100%;
+    max-width: 48rem;
+    margin-inline: auto;
+  }
+
+  .result-page > .result-head {
+    max-width: 72rem;
   }
 
   .result-page > .result-figure {
-    grid-column: 1 / -1;
-    justify-self: center;
-    width: min(100%, 52rem, calc((100dvh - 12rem) * 600 / 400));
+    grid-column: 1;
+    grid-row: 2;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+
+  .result-page > .result-limits {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: stretch;
     max-width: none;
     margin: 0;
   }
@@ -967,6 +1032,12 @@ p.result-name-hint {
   fill: var(--creature-hue, var(--color-graphite));
 }
 
+.result-curve-now,
+.result-curve-earlier,
+.result-curve-cut {
+  pointer-events: none;
+}
+
 .result-curve-now-line,
 .result-curve-earlier-line,
 .result-curve-edge {
@@ -1026,10 +1097,12 @@ p.result-name-hint {
 .result-curve-beam {
   fill: rgb(220 232 255 / 0.09);
   opacity: 0;
+  pointer-events: all;
   transition: opacity 0.35s ease;
 }
 
 .result-curve-column {
+  cursor: pointer;
   transition: opacity 0.35s ease;
 }
 
@@ -1048,12 +1121,43 @@ p.result-name-hint {
   opacity: 0.4;
 }
 
-.result-curve-foot {
-  margin-top: 0.4rem;
+/* Marks in the key that name an ear with no level: the moonlight, not an ear's colour. */
+.result-curve-key-edge {
+  stroke: var(--color-moonlight);
 }
 
-.result .result-curve-note {
-  margin: 0.2rem 0 0;
-  color: var(--color-graphite);
-  font-size: 0.75rem;
+/* The headphone traits in the key: a small label over each value. */
+.result-curve-trait-label,
+.result-curve-trait-value,
+.result-curve-cut-label {
+  paint-order: stroke;
+  stroke: #0b0416;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.result-curve-trait-label {
+  fill: var(--color-graphite);
+  font-size: 12px;
+  font-style: italic;
+}
+
+.result-curve-trait-value {
+  fill: var(--color-moonlight);
+  font-size: 16px;
+}
+
+/* The headphones' quiet cut: a dashed line across the sky. */
+.result-curve-cut-line {
+  stroke: var(--color-moonlight);
+  stroke-width: 1.2;
+  stroke-dasharray: 6 4;
+  opacity: 0.6;
+}
+
+.result-curve-cut-label {
+  fill: var(--color-moonlight);
+  font-size: 12px;
+  font-style: italic;
 }

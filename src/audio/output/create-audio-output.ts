@@ -364,7 +364,7 @@ export function createAudioOutput(options: {
 
   let state: OutputState = Object.freeze({ kind: "inactive" });
   let rateHz: number | null = null;
-  let keptSettingDb: number | null = null;
+  let keptRange: RangeReport | null = null;
   let calibrating = false;
   let lastRepeatSettingDb: number | null = null;
   let busyEndMs: number | null = null;
@@ -429,7 +429,7 @@ export function createAudioOutput(options: {
   };
 
   const forgetCalibration = (): void => {
-    keptSettingDb = null;
+    keptRange = null;
     lastRepeatSettingDb = null;
     lastMusicSettingDb = null;
   };
@@ -885,15 +885,16 @@ export function createAudioOutput(options: {
 
   const keepSetting = (
     settingDb: number,
+    calibration: "matched" | "preset" = "matched",
   ): Extract<KeepOutcome, { kind: "kept" }> => {
-    keptSettingDb = settingDb;
+    keptRange = rangeReport(decibelsToGain(settingDb), calibration);
     calibrating = false;
     lastRepeatSettingDb = null;
     lastMusicSettingDb = null;
     return Object.freeze({
       kind: "kept",
       settingDb,
-      rangeReport: rangeReport(decibelsToGain(settingDb)),
+      rangeReport: keptRange,
     });
   };
 
@@ -986,7 +987,8 @@ export function createAudioOutput(options: {
       return keepSetting(settingDb);
     },
 
-    usePresetLevel: () => keepSetting(audioOutputConfig.calibrationReferenceDb),
+    usePresetLevel: () =>
+      keepSetting(audioOutputConfig.calibrationReferenceDb, "preset"),
 
     startTheme({ repeat }) {
       if (
@@ -1028,24 +1030,21 @@ export function createAudioOutput(options: {
       );
     },
 
-    rangeReport: () =>
-      keptSettingDb === null
-        ? null
-        : rangeReport(decibelsToGain(keptSettingDb)),
+    rangeReport: () => keptRange,
 
     playHeadphoneCheck(random): PlayOutcome {
       const stateRefusal = refusalForState();
       if (stateRefusal !== null) {
         return refused(stateRefusal);
       }
-      if (keptSettingDb === null) {
+      if (keptRange === null) {
         return refused("notCalibrated");
       }
       return schedule({
         soundId: "calibration",
         earChoice: "left",
         levelDb: headphoneCheckLevelDb,
-        calibrationGain: decibelsToGain(keptSettingDb),
+        calibrationGain: keptRange.calibrationGain,
         purpose: "headphoneCheck",
         random,
       });
@@ -1162,14 +1161,14 @@ export function createAudioOutput(options: {
       if (stateRefusal !== null) {
         return refused(stateRefusal);
       }
-      if (keptSettingDb === null) {
+      if (keptRange === null) {
         return refused("notCalibrated");
       }
       return schedule({
         soundId: request.soundId,
         earChoice: request.ear,
         levelDb: request.levelDb,
-        calibrationGain: decibelsToGain(keptSettingDb),
+        calibrationGain: keptRange.calibrationGain,
         purpose: request.purpose,
         random: request.random,
         ...(request.startAtMs === undefined
@@ -1186,7 +1185,7 @@ export function createAudioOutput(options: {
           reason: stateRefusal === "unsupported" ? "unsupported" : "notRunning",
         } as const);
       }
-      if (keptSettingDb === null || rateHz === null) {
+      if (keptRange === null || rateHz === null) {
         return refused("notCalibrated");
       }
       const bar = renderBeatBar(rateHz, request.beatMs, request.beatsPerBar);
@@ -1196,7 +1195,7 @@ export function createAudioOutput(options: {
       }
       // Held under the ceiling like every other sound.
       const wantedGain =
-        decibelsToGain(keptSettingDb) * decibelsToGain(request.levelDb);
+        keptRange.calibrationGain * decibelsToGain(request.levelDb);
       const levelGain =
         peak > 0
           ? Math.min(wantedGain, audioSafetyConfig.ceilingFraction / peak)
