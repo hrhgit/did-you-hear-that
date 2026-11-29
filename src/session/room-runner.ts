@@ -185,8 +185,16 @@ export interface EasyTurnOptions {
   readonly uncaughtLevelDb: number;
 }
 
+/** A diagnostic reading from the running game clock, in milliseconds. */
+export interface RoomClockReading {
+  readonly phase: "running" | "stopped" | "expired";
+  readonly usedMs: number;
+  readonly remainingMs: number;
+}
+
 /** What the runner of several rooms together takes (one-room design.md, "The mixed runner"). */
 export interface MixedRoomRunnerOptions extends RunnerCommonOptions {
+  readonly onClockReading?: (reading: RoomClockReading) => void;
   /** The room runs that take turns, in the order of the visit. At least one. */
   readonly tracks: readonly RoomTrack[];
   /**
@@ -435,12 +443,18 @@ export function createMixedRoomRunner(
     const remainingMs = Math.max(0, timeLimitMs - usedMs);
     deadlineAtMs = runningSinceMs + remainingMs;
     deadline = timer.setTimeout(endForTime, Math.ceil(remainingMs));
+    options.onClockReading?.({ phase: "running", usedMs, remainingMs });
   };
 
   /** Ends the stretch of running time, for a pause or the end of the run. */
-  const stopClock = (): void => {
+  const stopClock = (phase: "stopped" | "expired" = "stopped"): void => {
     usedMs += timer.now() - runningSinceMs;
     if (deadline !== null) {
+      options.onClockReading?.({
+        phase,
+        usedMs,
+        remainingMs: Math.max(0, timeLimitMs! - usedMs),
+      });
       timer.clearTimeout(deadline);
       deadline = null;
     }
@@ -450,7 +464,7 @@ export function createMixedRoomRunner(
   /** Close immediately without treating an incomplete response window as a missed answer. */
   const endForTime = (): void => {
     interrupt();
-    stopClock();
+    stopClock("expired");
     output.fadeOutSound();
     state = "finished";
     turn = null;

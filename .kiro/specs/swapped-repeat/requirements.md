@@ -8,7 +8,7 @@ The screen is built by hand by the project owner, outside this spec's tasks: eve
 
 The input is `docs/briefs/08-swapped-repeat.md`; the steering files in `.kiro/steering/`; `docs/architecture.md` and `docs/roadmap.md`; the specs under `.kiro/specs/visit-flow/`, `.kiro/specs/result-page/`, `.kiro/specs/missed-sound-replay/`, `.kiro/specs/audio-output/` and `.kiro/specs/threshold-search/`; and the code, above all `src/session/create-visit-flow.ts`, `visit-flow-types.ts`, `summarize-visit.ts`, `result-picture.ts`, `result-page-types.ts`, `saved-visit-payload.ts`, `create-visit-archive.ts`, `judge-headphone-check.ts`, `room-runner.ts`, `visit-log-recorder.ts`, `create-missed-sound-replay.ts` and `src/audio/output/create-audio-output.ts`. Open points that are this spec's to settle are settled in the Decisions section of `design.md` (D1, D2 and so on). Every new number, and every choice that belongs to the owner, is a question for the project owner (Q1 to Q11) in the same document. Q1, Q4 and Q5 were decided by the owner on 2026-11-15, each with option (a), and are marked "Decided by the owner on 2026-11-15" where they appear. Q8 and the sub-question of Q5 (whether the page compares the saved copy with the live result) were chosen by the owner's coordinator on 2026-11-15, and the owner may reverse them. Q2, Q3, Q6, Q7, Q9, Q10 and Q11 were decided by the owner's coordinator on 2026-11-16, at the owner's request, each with its proposed option (a), and the owner may reverse each of them; Q9's budget is 105 seconds for this spec's property files together, as task 19 measured. Q11 was added before task 11: the swap check's hiss is capped by the output stage's rise limit, so it may play lower than asked; the alternative is to begin the room before the hiss, at a cost to audio safety. Its option (a) leaves the hiss as it is.
 
-Out of scope: drawing, layout, input handling and the browser tests (the owner's); any correction of a result for headphone imbalance (brief, "Out of scope"); the no-headphone replay (brief 09); the last door (brief 11); the robot module (brief 10). "What this spec leaves to other specs" in `design.md` says what each of them inherits.
+Out of scope: drawing, layout, input handling and the browser tests (the owner's); any correction of a result for headphone imbalance (brief, "Out of scope"); the last door (brief 11); the robot module (brief 10). "What this spec leaves to other specs" in `design.md` says what each of them inherits.
 
 Acceptance criteria use EARS notation: ubiquitous (`THE <system> SHALL`), event-driven (`WHEN`), state-driven (`WHILE`), unwanted behaviour (`IF ... THEN`) and optional feature (`WHERE`).
 
@@ -328,7 +328,7 @@ Acceptance criteria use EARS notation: ubiquitous (`THE <system> SHALL`), event-
 
 #### Acceptance criteria
 
-1. THE spec SHALL add nothing to the `entry`, `missedSoundReplay` or `exit` Stages and nothing for the no-headphone replay, the last door or the robot module.
+1. THE spec SHALL add nothing to the `entry`, `missedSoundReplay` or `exit` Stages and nothing for the last door or the robot module.
 2. THE design SHALL say what each of those specs inherits from the repeat.
 3. THE design SHALL list what the owner's Screen has to do in the Repeat_Stage and on the result page, and which of the owner's files stop compiling or stop passing when the contracts grow, so that the owner can change them before the first task (Q8).
 

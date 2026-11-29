@@ -14,6 +14,7 @@ export const rulesCopy = Object.freeze({
   keyboardLine: "Press the left or right arrow key, or A and L.",
   touchLine: "Touch the left or right half of the screen.",
   enterButton: "Enter the room",
+  skipPracticeButton: "Skip practice",
   /** The heading of the box that shows how to answer. */
   answerHeading: "How to answer",
   /** The keys drawn as key caps beside each side: the keyboard line says the same in words. */

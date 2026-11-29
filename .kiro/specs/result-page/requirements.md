@@ -10,7 +10,7 @@ The input is `docs/briefs/06-result-page.md`; the steering files in `.kiro/steer
 
 Comparison with past visits is the second thing the roadmap cuts if time runs short. Its requirement (R20) is met by tasks of its own that come after saving and deleting, so that they can be left out without undoing anything.
 
-Out of scope: drawing, layout, input handling, the image file and the browser tests (the owner's); the swapped repeat itself (brief 08); the missed-sound replay (brief 07); the no-headphone replay (brief 09), apart from keeping the visit log so that it can be exported; the robot module (brief 10), apart from saving nothing in robot mode.
+Out of scope: drawing, layout, input handling, the image file and the browser tests (the owner's); the swapped repeat itself (brief 08); the missed-sound replay (brief 07); the robot module (brief 10), apart from saving nothing in robot mode.
 
 Acceptance criteria use EARS notation: ubiquitous (`THE <system> SHALL`), event-driven (`WHEN`), state-driven (`WHILE`), unwanted behaviour (`IF ... THEN`) and optional feature (`WHERE`).
 
@@ -140,7 +140,7 @@ Acceptance criteria use EARS notation: ubiquitous (`THE <system> SHALL`), event-
 
 ### Requirement 8: Creating the archive, and robot mode
 
-**User story:** As the project owner, I want one object for saved visits that works on the result, at the front door and in the replay mode, and that keeps nothing in robot mode.
+**User story:** As the project owner, I want one object for saved visits that works on the result and at the front door, and that keeps nothing in robot mode.
 
 #### Acceptance criteria
 
@@ -177,13 +177,13 @@ Acceptance criteria use EARS notation: ubiquitous (`THE <system> SHALL`), event-
 
 ### Requirement 11: A saved visit and the visit log
 
-**User story:** As the author of the no-headphone replay, I want a saved visit to hold the same visit log the flow produced, so that it can be played back and checked against the engine.
+**User story:** As the project owner, I want a saved visit to hold the same visit log the flow produced, so that it can be read back unchanged.
 
 #### Acceptance criteria
 
 1. THE Payload SHALL hold the Visit_Log exactly as the Result_Snapshot gave it, so that `JSON.parse` of the exported text deep-equals `JSON.parse(JSON.stringify(log))`.
 2. THE Payload SHALL hold the Visit_Summary that was shown, and the `floorDb` and `swappedRepeatDifferenceDb` in force when it was saved.
-3. THE Visit_Archive SHALL check the Visit_Log of a Payload only for its format version 1, its visit type and its rooms matching the Visit_Summary's, and SHALL leave the full check of a log against the engine to the no-headphone replay spec (D9).
+3. THE Visit_Archive SHALL check the Visit_Log of a Payload only for its format version 1, its visit type and its rooms matching the Visit_Summary's, and SHALL NOT check the log against the engine (D9).
 4. THE Visit_Flow SHALL still write nothing to local storage (visit-flow D15). Only the Visit_Archive writes.
 
 ### Requirement 12: The picture: floors and wings

@@ -6,7 +6,7 @@ An entry for Kiroween 2026 (Costume Contest category).
 
 ## Status
 
-The house opens. A visitor can enter the one visit, hear the music box theme as they enter, check that left and right are the right way round, and read the rules before entering one dark room. They can stop at any time or pause. The creatures of the house live in that room, one for each pitch: Thump, Murmur, Tink, Scritch and Squeak. The room begins with a roll call: each creature makes its sound clearly once on each side, a little louder if it is missed. The roll call does not count toward the score. The game starts automatically when it ends. The creatures take turns in no order. After a clear catch the sound only gets quieter. Good answers and misses help estimate the level at which the sound became hard to catch. Counting ends after at most 5 minutes of active play. The house then goes straight to a picture of the estimated listening level for each ear in each room, next to a statement of what the picture can and cannot tell. The theme plays once as the result opens. From the picture the visitor can visit one floor again with the headphones the other way round, to tell a difference between the ears from one between the earpieces. The visitor can save the picture as an image, and can save the visit in the browser, where it stays until they delete it. Nothing leaves the browser. One thing is not built yet: the 60 second replay that needs no headphones.
+The house opens. A visitor can enter the one visit, hear the music box theme as they enter, check that left and right are the right way round, and read the rules before entering one dark room. They can stop at any time or pause. The creatures of the house live in that room, one for each pitch: Thump, Murmur, Tink, Scritch and Squeak. The room begins with a roll call: each creature makes its sound clearly once on each side, a little louder if it is missed. The roll call does not count toward the score. The game starts automatically when it ends. The creatures take turns in no order. After a clear catch the sound only gets quieter. Good answers and misses help estimate the level at which the sound became hard to catch. Counting ends after at most 5 minutes of active play. The house then goes straight to a picture of the estimated listening level for each ear in each room, next to a statement of what the picture can and cannot tell. The theme plays once as the result opens. From the picture the visitor can visit one floor again with the headphones the other way round, to tell a difference between the ears from one between the earpieces. The visitor can save the picture as an image, and can save the visit in the browser, where it stays until they delete it. Nothing leaves the browser.
 
 ## What it will be
 
@@ -43,6 +43,10 @@ On Linux, Playwright's Chromium may need system libraries. Install them once wit
 ```sh
 npx playwright install-deps chromium
 ```
+
+### Development visit logs
+
+While a local game runs, each visit has a dated folder under `logs/visits/live/`. Read its numbered JSON files in order. They record the stage, presented sounds and silent turns, answers, outcomes, pauses, clock readings and page errors. Each file includes the elapsed time since entry. Unsent events stay in the browser until the local server acknowledges them, including when the page reopens after an interruption. Completed visits also keep their usual summary under `logs/visits/`. The published game does not send these development logs.
 
 ### Publishing
 

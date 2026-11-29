@@ -407,7 +407,7 @@ export function savedVisitPayloadJson(
  * deeply frozen payload when every rule holds, and null otherwise: JSON of the right shape and
  * version, a log of the envelope's visit type with valid rooms, and a summary that keeps every
  * invariant `summarizeVisit` gives. The summary is never computed again (D9), and the log is not
- * checked against the engine, which is the no-headphone replay's to do. A payload without the key
+ * checked against the engine. A payload without the key
  * `swappedRepeats` reads with an empty list; a payload with it reads only when its records meet
  * `swappedRepeatRunsHold` (swapped-repeat R13.3, R13.4). A calibration's `anchor`, when present,
  * is `music` or `hiss`; a calibration's `roomFloorLevelDb`, when present, has a finite number for

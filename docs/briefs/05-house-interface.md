@@ -6,7 +6,7 @@ What the visitor sees and touches during a visit. This is the "haunting interfac
 
 ## Screens
 
-- **Front door.** Black. One line: "Put on headphones. Turn off noise cancelling." Three choices: enter for 3 minutes, enter for 7 minutes, watch a 60 second replay without headphones.
+- **Front door.** Black. One line: "Put on headphones. Turn off noise cancelling." Two choices: enter for 3 minutes, enter for 7 minutes.
 - **Headphone check and calibration.** Plain and calm. Clear instructions, one control.
 - **Rules.** Three short sentences in the house's voice, then the first room.
 - **Rooms.** A cross-section of a five-storey house fills the screen for the whole visit. The current room is lit and the others are dark. The visitor's progress up the house is visible.
@@ -34,7 +34,7 @@ Dark, quiet and old rather than gory. A hand-drawn cross-section, like an archit
 
 ## Out of scope
 
-- The result page, the replay and the no-headphone replay mode.
+- The result page and the replay.
 
 ## Done when
 

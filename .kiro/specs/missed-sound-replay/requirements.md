@@ -8,7 +8,7 @@ The screen itself is built by hand by the project owner, outside this spec's tas
 
 The input is `docs/briefs/07-missed-sound-replay.md`; the steering files in `.kiro/steering/`; `docs/architecture.md` and `docs/roadmap.md`; the specs under `.kiro/specs/visit-flow/`, `.kiro/specs/audio-output/`, `.kiro/specs/ghost-sounds/`, `.kiro/specs/threshold-search/` and `.kiro/specs/result-page/`; and the code, above all `src/session/create-visit-flow.ts`, `src/session/visit-flow-types.ts`, `src/session/visit-log-recorder.ts`, `src/session/room-runner.ts`, `src/audio/output/create-audio-output.ts` and `src/audio/output/prepare-playback.ts`. Open points are settled in the Decisions section of `design.md` (D1, D2 and so on) where they are this spec's to settle. Every new number, and every choice that belongs to the owner, is a question for the project owner (Q1 to Q7) in the same document. None of those questions is decided here. The values the design uses for them were proposals. The owner has since decided Q6 and, on 2026-11-15, Q7. Q1 to Q5 were decided by the owner's coordinator on 2026-11-16, at the owner's request, each with its proposed value, and the owner may reverse each of them.
 
-Out of scope: drawing, layout, input handling and the browser tests (the owner's); the swapped repeat (brief 08); the no-headphone replay (brief 09), which replays a whole recorded visit; the last door (brief 11); the robot module (brief 10). "What this spec leaves to other specs" in `design.md` says what each of them inherits.
+Out of scope: drawing, layout, input handling and the browser tests (the owner's); the swapped repeat (brief 08); the last door (brief 11); the robot module (brief 10). "What this spec leaves to other specs" in `design.md` says what each of them inherits.
 
 Acceptance criteria use EARS notation: ubiquitous (`THE <system> SHALL`), event-driven (`WHEN`), state-driven (`WHILE`), unwanted behaviour (`IF ... THEN`) and optional feature (`WHERE`).
 
@@ -256,11 +256,11 @@ Acceptance criteria use EARS notation: ubiquitous (`THE <system> SHALL`), event-
 
 ### Requirement 18: What other specs inherit
 
-**User story:** As the authors of the swapped repeat, the no-headphone replay and the last door, I want to know what this spec leaves us and that it took nothing of ours.
+**User story:** As the authors of the swapped repeat and the last door, I want to know what this spec leaves us and that it took nothing of ours.
 
 #### Acceptance criteria
 
-1. THE spec SHALL add nothing to the `result`, `swappedRepeat` or `entry` Stages and nothing for the no-headphone replay, the last door or the robot module.
+1. THE spec SHALL add nothing to the `result`, `swappedRepeat` or `entry` Stages and nothing for the last door or the robot module.
 2. THE design SHALL say what each of those specs inherits from the replay: the Output_Shell's previous gains after the replay, the Visit's random source after the replay's draw, the Visit_Log unchanged, and the pure functions it may reuse.
 
 ### Requirement 19: Boundaries and documentation

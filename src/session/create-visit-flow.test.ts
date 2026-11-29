@@ -3154,6 +3154,43 @@ describe("createVisitFlow: practice (audible-start, light plan)", () => {
       ? "left"
       : null;
 
+  it("skips practice only from the rules and keeps the choice if the room restarts", async () => {
+    const harness = createHarness({
+      roomsTogetherMaxCount: visitFlowConfig.roomsTogetherMaxCount,
+      searchMethod: undefined,
+    });
+    await toHeadphoneCheck(harness);
+    await checkHeadphones(harness);
+    harness.flow.proceed({ skipPractice: true });
+    expect(stageOf(harness)).toBe("headphoneCheck");
+
+    harness.flow.proceed();
+    harness.flow.proceed({ skipPractice: true });
+    await harness.settle();
+    expect(practiceOf(harness)).toMatchObject({ phase: "counting" });
+    playRoom(
+      harness,
+      () => null,
+      () => harness.presented.length > 0,
+    );
+
+    harness.backend.fire("deviceChanged");
+    harness.flow.resume();
+    await harness.settle();
+    await calibrate(harness);
+    await checkHeadphones(harness);
+    harness.flow.proceed();
+    await harness.settle();
+    expect(practiceOf(harness)).toMatchObject({ phase: "counting" });
+    playRoom(
+      harness,
+      () => null,
+      () => harness.presented.length > 1,
+    );
+    expect(harness.presented).toHaveLength(2);
+    expect(practicePresented(harness)).toEqual([]);
+  });
+
   it("practises each ear at the anchor before counting, gives a ripple for each catch, and logs it apart from the trials", async () => {
     const harness = createHarness();
     await toRoom(harness);

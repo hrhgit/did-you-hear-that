@@ -192,10 +192,16 @@ export function createResultView(options: ResultViewOptions): ResultView {
   drawing.setAttribute("role", "img");
   traits.id = "result-traits";
   const savePictureButton = button(resultPageCopy.savePictureButton);
+  const curveReadout = make("p", "result-curve-readout");
+  curveReadout.setAttribute("aria-hidden", "true");
   const pictureStatus = status();
   const figure = make("figure", "result-figure result-curve", [
     make("div", "result-curve-frame", [drawing]),
-    make("div", "result-figure-controls", [savePictureButton, pictureStatus]),
+    make("div", "result-figure-controls", [
+      savePictureButton,
+      curveReadout,
+      pictureStatus,
+    ]),
   ]);
 
   // What the picture can and cannot tell. Always next to the picture, never behind a control.
@@ -294,9 +300,9 @@ export function createResultView(options: ResultViewOptions): ResultView {
   const element = make("section", "result", [
     make("div", "result-page", [
       head,
-      focus,
       figure,
       limits,
+      focus,
       score,
       traits,
       make("div", "result-words", [floorList, sharedFloorLine, comparisonLine]),
@@ -397,6 +403,7 @@ export function createResultView(options: ResultViewOptions): ResultView {
 
   /** The floors' words on the page now, by room, for the focus card to lead to. */
   const floorItems = new Map<GhostSoundId, HTMLElement>();
+  const floorReadouts = new Map<GhostSoundId, string>();
   let calledTimer: number | null = null;
 
   /** Puts the moonbeam on one pitch of the drawing and dims the others, or none for null. */
@@ -412,6 +419,8 @@ export function createResultView(options: ResultViewOptions): ResultView {
         floor.getAttribute("data-room") === roomId ? "true" : "false",
       );
     }
+    curveReadout.textContent =
+      roomId === null ? "" : (floorReadouts.get(roomId) ?? "");
   };
   const picksFloor = (element: HTMLElement, roomId: GhostSoundId): void => {
     element.addEventListener("pointerenter", () => {
@@ -517,8 +526,6 @@ export function createResultView(options: ResultViewOptions): ResultView {
     item.dataset.creature = roomId;
     item.dataset.standsOut = standsOutFor ?? "none";
     item.id = `result-floor-${roomId}`;
-    // Its swapped repeat, if any, is lit in the colour of its creature.
-    item.dataset.creature = roomId;
     item.tabIndex = -1;
     picksFloor(item, roomId);
     const offer = floor.swappedRepeat;
@@ -629,19 +636,42 @@ export function createResultView(options: ResultViewOptions): ResultView {
     return { rows, quietCutDb: found?.quietCut?.levelDb ?? null };
   };
 
+  const traitsCache = new WeakMap<VisitToSave["visitLog"], HeadphoneTraits>();
+  const traitsOf = (
+    log: VisitToSave["visitLog"] | null,
+  ): HeadphoneTraits | null => {
+    if (log === null) {
+      return null;
+    }
+    const cached = traitsCache.get(log);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const computed = headphoneTraitsOf(log);
+    traitsCache.set(log, computed);
+    return computed;
+  };
+
   /** Draws the picture and the line about the earlier visit. Called on every change of the name. */
   const drawPicture = (list: SavedVisitList, entering: boolean): void => {
     const picture = pictureNow(list);
     shownPicture = picture;
     if (picture === null) {
       drawing.replaceChildren();
+      floorReadouts.clear();
+      curveReadout.textContent = "";
       drawnKey = null;
       return;
     }
+    floorReadouts.clear();
+    for (const floor of picture.floors) {
+      floorReadouts.set(
+        floor.room.roomId,
+        `${floor.roomName} · ${floor.pitchLabel} — ${resultPageCopy.leftLabel} ${floor.left.valueLabel} · ${resultPageCopy.rightLabel} ${floor.right.valueLabel}`,
+      );
+    }
     const shownLog = shownSaved?.visitLog ?? live?.visitLog ?? null;
-    const traitsNow = curveTraitsOf(
-      shownLog === null ? null : headphoneTraitsOf(shownLog),
-    );
+    const traitsNow = curveTraitsOf(traitsOf(shownLog));
     const curve = resultCurve(
       picture,
       traitsNow.quietCutDb === null ? [] : [traitsNow.quietCutDb],
@@ -654,9 +684,29 @@ export function createResultView(options: ResultViewOptions): ResultView {
     const key = JSON.stringify([curve, [...standingOut], traitsNow]);
     if (entering || key !== drawnKey) {
       drawnKey = key;
-      drawing.replaceChildren(
-        drawResultCurve(doc, curve, { standingOut, traits: traitsNow }),
-      );
+      const svgElement = drawResultCurve(doc, curve, {
+        standingOut,
+        traits: traitsNow,
+      });
+      for (const column of svgElement.querySelectorAll<SVGGElement>(
+        ".result-curve-column",
+      )) {
+        const roomId = column.getAttribute("data-room") as GhostSoundId | null;
+        if (roomId === null) {
+          continue;
+        }
+        column.addEventListener("pointerenter", () => {
+          pickFloor(roomId);
+        });
+        column.addEventListener("pointerleave", () => {
+          pickFloor(null);
+        });
+        column.addEventListener("click", () => {
+          callFloor(roomId);
+        });
+      }
+      drawing.replaceChildren(svgElement);
+      curveReadout.textContent = "";
     }
     const typedSomething = shownSaved === null && nameInput.value.trim() !== "";
     setLine(
@@ -737,7 +787,7 @@ export function createResultView(options: ResultViewOptions): ResultView {
 
   /** The headphone rows of the shown visit; the section is hidden when it can tell nothing. */
   function drawTraits(log: VisitToSave["visitLog"] | null): void {
-    const found = log === null ? null : headphoneTraitsOf(log);
+    const found = traitsOf(log);
     const rows: HTMLElement[] = [];
     const row = (label: string, value: string, note: string | null): void => {
       rows.push(
@@ -895,7 +945,16 @@ export function createResultView(options: ResultViewOptions): ResultView {
     drawSavedList(list);
   }
 
+  let nameInputTimer: number | null = null;
+  const cancelNameDebounce = (): void => {
+    if (nameInputTimer !== null) {
+      view.clearTimeout(nameInputTimer);
+      nameInputTimer = null;
+    }
+  };
+
   const save = (): void => {
+    cancelNameDebounce();
     if (live === null || shownSaved !== null) {
       return;
     }
@@ -909,7 +968,11 @@ export function createResultView(options: ResultViewOptions): ResultView {
   };
 
   nameInput.addEventListener("input", () => {
-    drawPicture(archive.list(), false);
+    cancelNameDebounce();
+    nameInputTimer = view.setTimeout(() => {
+      nameInputTimer = null;
+      drawPicture(archive.list(), false);
+    }, 150);
   });
   nameInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
@@ -950,6 +1013,9 @@ export function createResultView(options: ResultViewOptions): ResultView {
     savedHeading.focus({ preventScroll: true });
   });
   savePictureButton.addEventListener("click", () => {
+    if (savePictureButton.disabled) {
+      return;
+    }
     const picture = shownPicture;
     const section = drawing.querySelector("svg");
     if (picture === null || section === null) {
@@ -962,6 +1028,8 @@ export function createResultView(options: ResultViewOptions): ResultView {
         : typedName === ""
           ? null
           : typedName;
+    savePictureButton.disabled = true;
+    savePictureButton.setAttribute("aria-busy", "true");
     setLine(pictureStatus, null);
     void savePictureAsImage({
       doc,
@@ -972,12 +1040,17 @@ export function createResultView(options: ResultViewOptions): ResultView {
         headphoneName === null
           ? null
           : { label: resultPageCopy.headphonesLabel, name: headphoneName },
-    }).then((savedAsImage) => {
-      setLine(
-        pictureStatus,
-        savedAsImage ? null : resultPageCopy.pictureNotSavedLine,
-      );
-    });
+    })
+      .then((savedAsImage) => {
+        setLine(
+          pictureStatus,
+          savedAsImage ? null : resultPageCopy.pictureNotSavedLine,
+        );
+      })
+      .finally(() => {
+        savePictureButton.disabled = false;
+        savePictureButton.removeAttribute("aria-busy");
+      });
   });
   backButton.addEventListener("click", () => {
     options.onBack();
@@ -1008,6 +1081,7 @@ export function createResultView(options: ResultViewOptions): ResultView {
       }
     },
     clear() {
+      cancelNameDebounce();
       if (live === null && element.hidden !== false) {
         return;
       }
@@ -1021,6 +1095,8 @@ export function createResultView(options: ResultViewOptions): ResultView {
       element.hidden = true;
       drawing.replaceChildren();
       floorItems.clear();
+      floorReadouts.clear();
+      curveReadout.textContent = "";
       if (calledTimer !== null) {
         view.clearTimeout(calledTimer);
         calledTimer = null;

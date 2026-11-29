@@ -39,7 +39,6 @@ A spec may start when everything in its "Needs" column is done.
 | 6 | `result-page` | `06-result-page.md` | 4 | CLI, then IDE for looks | The cross-section shows any result; the copy property passes; past visits are stored and compared |
 | 7 | `missed-sound-replay` | `07-missed-sound-replay.md` | 5 | CLI | Missed sounds replay in order, louder, within the cap, with ripples |
 | 8 | `swapped-repeat` | `08-swapped-repeat.md` | 6 | CLI | The attribution property passes; the flow offers and runs the repeat |
-| 9 | `no-headphone-replay` | `09-no-headphone-replay.md` | 6, 7 | CLI | A recorded real visit plays back in 60 seconds with no sound required |
 | 10 | `robot-listener` | `10-robot-listener.md` | 5 | CLI with a browser MCP server | Kiro plays the deployed site end to end and saves screenshots |
 | 11 | `last-door` | `11-last-door.md` | 4 | CLI | Three digits in noise, full visit only. First thing to cut if time runs short |
 
@@ -100,4 +99,4 @@ Specs written after this order: `audible-start` (calibration to music, practice,
 2. Comparison with past visits on the result page.
 3. The 500 Hz and 2 kHz creatures (Thump and Tink), leaving the three of the quick visit.
 
-The missed-sound replay, the result page and the no-headphone replay are never cut. They are what a judge without headphones sees.
+The missed-sound replay and the result page are never cut. The no-headphone replay (spec 9) was dropped by the owner on 2026-11-28.

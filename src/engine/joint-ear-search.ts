@@ -41,7 +41,9 @@ export function createJointEarSearch(
   const index = field.index(hz, ear);
   const trials: Presentation[] = [];
   let ending: EarEnding | undefined;
-  let floorConfirmMisses: number | undefined;
+  let quietCheck:
+    | { levelDb: number; clear: boolean; since: number; misses: number }
+    | undefined;
   let timingCheckLower: number | undefined;
   let quietest = Infinity,
     quietestClear = Infinity;
@@ -63,8 +65,44 @@ export function createJointEarSearch(
   };
   const missesBelow = () =>
     trials.filter((t) => t.outcome !== "caught" && t.levelDb < quietest);
+  function removeBracketCatchesAt(level: number) {
+    bracketCatches = bracketCatches.filter((c) => c.levelDb !== level);
+    quietest = Math.min(...bracketCatches.map((c) => c.levelDb));
+    quietestClear = Math.min(
+      ...bracketCatches.filter((c) => c.clear).map((c) => c.levelDb),
+    );
+  }
+  function middleOf(lower: number, upper: number): [number, number] {
+    const middle = Math.ceil((lower + upper) / 2);
+    const halfWidth = Math.floor((upper - lower) / 4);
+    return [
+      Math.max(lower + 1, middle - halfWidth),
+      Math.min(upper - 1, middle + halfWidth),
+    ];
+  }
   function bounds(): [number, number] {
-    if (floorConfirmMisses !== undefined) return [floorDb, floorDb];
+    if (quietCheck !== undefined) {
+      const { levelDb, since, clear } = quietCheck;
+      const { centreDb, highDb } = field.distribution(index);
+      const upper = Number.isFinite(quietest)
+        ? quietest
+        : Math.min(capDb, Math.max(levelDb + step, Math.ceil(centreDb)));
+      const lower = Math.max(
+        levelDb,
+        ...trials
+          .slice(since)
+          .filter((t) => t.outcome !== "caught" && t.levelDb < upper)
+          .map((t) => t.levelDb),
+      );
+      // The estimated range can already be below the playable range. Then
+      // another catch at the floor is the evidence that can settle this side.
+      if (clear && lower === floorDb && highDb <= floorDb)
+        return [floorDb, floorDb];
+      if (upper - lower > 1) return middleOf(lower, upper);
+      // No level remains between the edges. Recheck the lower edge, which
+      // can also directly confirm a catch at the floor.
+      return [lower, lower];
+    }
     if (timingCheckLower !== undefined) {
       if (Number.isFinite(quietestClear)) {
         return [timingCheckLower + 1, quietestClear - 1];
@@ -79,17 +117,12 @@ export function createJointEarSearch(
     if (!missed.length)
       return [floorDb, Math.max(floorDb, quietest - model.minDropDb)];
     const lower = Math.max(...missed.map((t) => t.levelDb));
-    if (quietest - lower <= step) {
-      const nearCatches = bracketCatches.filter(
-        (t) => t.levelDb <= quietest + step,
-      ).length;
-      if (nearCatches < 2 || quietest - lower > Math.ceil(step / 2)) {
-        const check = Math.ceil((quietest + lower) / 2);
-        return [check, check];
-      }
-      return [lower, lower];
-    }
-    return [lower + 1, quietest - 1];
+    if (quietest - lower > 1) return middleOf(lower, quietest);
+    const nearCatches = bracketCatches.filter(
+      (t) => t.levelDb <= quietest + step,
+    ).length;
+    const check = nearCatches < 2 ? quietest : lower;
+    return [check, check];
   }
   function offer(): JointProbe {
     if (ending) throw new Error("This side has finished.");
@@ -137,6 +170,42 @@ export function createJointEarSearch(
     if (quietestClear - lower <= step) finishEstimate(lower);
     else if (lower >= capDb) finish({ kind: "unconfirmed" });
   }
+  function addBracketCatch(levelDb: number, clear: boolean) {
+    bracketCatches.push({ levelDb, clear });
+    quietest = Math.min(quietest, levelDb);
+    if (clear) quietestClear = Math.min(quietestClear, levelDb);
+  }
+  function considerCatch(level: number, clear: boolean) {
+    if (quietCheck?.levelDb === level) {
+      const first = quietCheck;
+      quietCheck = undefined;
+      if (level === floorDb) {
+        if (clear || first.clear) finish({ kind: "betterThanFloor" });
+        else timingCheckLower = floorDb;
+        return;
+      }
+      addBracketCatch(level, first.clear);
+    } else if (
+      quietCheck === undefined &&
+      (level === floorDb ||
+        (level < quietest &&
+          (level < loudestFailure ||
+            (Number.isFinite(quietest) && quietest - level > step))))
+    ) {
+      // Shift the next probes into the gap while leaving this lone catch out
+      // of the local result until there is evidence near it.
+      quietCheck = { levelDb: level, clear, since: trials.length, misses: 0 };
+      return;
+    }
+    addBracketCatch(level, clear);
+    if (
+      quietCheck !== undefined &&
+      quietCheck.levelDb > floorDb &&
+      level - quietCheck.levelDb <= step
+    ) {
+      quietCheck = undefined;
+    }
+  }
   function recordAt(
     level: number,
     outcome: SoundOutcome,
@@ -173,11 +242,14 @@ export function createJointEarSearch(
       return;
     }
     if (outcome === "caught") {
-      bracketCatches.push({ levelDb: level, clear });
-      quietest = Math.min(quietest, level);
-      if (clear) quietestClear = Math.min(quietestClear, level);
+      if (timingCheckLower === undefined) considerCatch(level, clear);
+      else addBracketCatch(level, clear);
     } else {
       loudestFailure = Math.max(loudestFailure, level);
+      if (quietCheck !== undefined && level >= quietCheck.levelDb) {
+        if (++quietCheck.misses >= model.confirmingMissesCount)
+          quietCheck = undefined;
+      }
       if (
         level === quietest &&
         level > floorDb &&
@@ -191,45 +263,26 @@ export function createJointEarSearch(
           rechecks++;
         }
         if (rechecks >= model.confirmingMissesCount) {
-          bracketCatches = bracketCatches.filter((c) => c.levelDb !== level);
-          quietest = Math.min(...bracketCatches.map((c) => c.levelDb));
-          quietestClear = Math.min(
-            ...bracketCatches.filter((c) => c.clear).map((c) => c.levelDb),
-          );
+          removeBracketCatchesAt(level);
         }
       }
     }
-    if (timingCheckLower !== undefined) {
+    if (!ending && timingCheckLower !== undefined) {
       checkTimingFrom(outcome === "caught" && clear ? timingCheckLower : level);
-    } else if (floorConfirmMisses !== undefined) {
-      if (outcome === "caught") finish({ kind: "betterThanFloor" });
-      else if (++floorConfirmMisses >= model.confirmingMissesCount)
-        finish({ kind: "unconfirmed" });
-    } else if (level === floorDb && outcome === "caught" && clear) {
-      floorConfirmMisses = 0;
     } else if (
-      level === floorDb &&
-      outcome === "caught" &&
-      trials.filter((t) => t.levelDb === floorDb && t.outcome === "caught")
-        .length >= 2
-    ) {
-      checkTimingFrom(floorDb);
-    } else if (
-      quietest === floorDb &&
-      level === floorDb &&
-      outcome !== "caught" &&
-      trials.filter((t) => t.levelDb === floorDb && t.outcome !== "caught")
-        .length >= model.confirmingMissesCount
-    ) {
-      finish({ kind: "unconfirmed" });
-    } else if (
+      !ending &&
+      quietCheck === undefined &&
       level === capDb &&
       !Number.isFinite(quietest) &&
       trials.filter((t) => t.levelDb === capDb).length >=
         settings.capMissesForWorseThanCapCount
     ) {
       finish({ kind: "worseThanCap" });
-    } else if (Number.isFinite(quietest)) {
+    } else if (
+      !ending &&
+      quietCheck === undefined &&
+      Number.isFinite(quietest)
+    ) {
       const nearby = missesBelow().filter((t) => t.levelDb >= quietest - step);
       const localCatches = bracketCatches.filter(
         (t) => t.levelDb <= quietest + step,
