@@ -103,8 +103,8 @@ describe("the house interface's copy", () => {
     );
   });
 
-  it("offers the full visit and the replay", () => {
-    expect(Object.keys(frontDoorCopy.choices)).toEqual(["full", "replay"]);
+  it("offers the full visit and nothing else", () => {
+    expect(Object.keys(frontDoorCopy.choices)).toEqual(["full"]);
   });
 
   it("gives the rules as four sentences and explains both ways to answer", () => {

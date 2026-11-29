@@ -19,7 +19,7 @@ const labelY = 372;
 /** The two ears of one pitch stand a little apart, so neither mark hides the other. */
 const earOffset: Record<Ear, number> = { left: -5, right: 5 };
 const markSize = 4.6;
-/** Marks for a level past either end sit just outside the sky's scale. */
+/** Unmeasured levels are marked just above the sky's scale. */
 const edgeGap = 8;
 /** The key in the top right corner: where its first mark sits, and the step between rows. */
 const keyLeft = 478;
@@ -89,6 +89,19 @@ export function earMark(
       });
 }
 
+function upwardChevron(
+  doc: Document,
+  className: string,
+  x: number,
+  tip: number,
+): SVGPathElement {
+  const base = tip + chevron;
+  return svg(doc, "path", {
+    class: className,
+    d: `M${x - chevron * 0.8},${base} L${x},${tip} L${x + chevron * 0.8},${base}`,
+  });
+}
+
 /** The glow filter and the halo under each mark. Ids are the page's: there is one chart. */
 function defs(doc: Document): SVGDefsElement {
   const halo = (ear: Ear): SVGRadialGradientElement =>
@@ -141,7 +154,7 @@ function defs(doc: Document): SVGDefsElement {
       svg(doc, "stop", {
         offset: 0,
         "stop-color": "#ffd9a0",
-        "stop-opacity": 0.32,
+        "stop-opacity": 0.44,
       }),
       svg(doc, "stop", {
         offset: 1,
@@ -251,39 +264,50 @@ export function drawResultCurve(
   const drawnMarks = new Set(
     curve.columns.flatMap((column) => [column.left.mark, column.right.mark]),
   );
-  const chevronMark = (y: number, down: boolean): SVGElement => {
-    const tip = down ? y + chevron / 2 : y - chevron / 2;
-    const base = down ? tip - chevron : tip + chevron;
-    return svg(doc, "path", {
-      class: "result-curve-edge result-curve-key-edge",
-      d: `M${keyLeft - chevron * 0.8},${base} L${keyLeft},${tip} L${keyLeft + chevron * 0.8},${base}`,
-    });
-  };
   const keyItems: [(y: number) => SVGElement, string][] = [
     [(y) => earMark(doc, "left", keyLeft, y), resultCurveCopy.leftLegend],
     [(y) => earMark(doc, "right", keyLeft, y), resultCurveCopy.rightLegend],
   ];
   if (curve.hasEarlier) {
     keyItems.push([
-      (y) => earMark(doc, "left", keyLeft, y, true, 3.4),
+      (y) =>
+        svg(doc, "g", { class: "result-curve-earlier" }, [
+          svg(doc, "line", {
+            class: "result-curve-earlier-line result-curve-line-left",
+            x1: keyLeft - 6,
+            x2: keyLeft + 6,
+            y1: y,
+            y2: y,
+          }),
+          earMark(doc, "left", keyLeft, y, true, 3.2),
+        ]),
       resultCurveCopy.earlierLegend,
-    ]);
-  }
-  if (drawnMarks.has("betterThanFloor")) {
-    keyItems.push([
-      (y) => chevronMark(y, true),
-      resultCurveCopy.belowFloorLegend,
     ]);
   }
   if (drawnMarks.has("worseThanCap")) {
     keyItems.push([
-      (y) => chevronMark(y, false),
+      (y) =>
+        upwardChevron(
+          doc,
+          "result-curve-edge result-curve-key-edge",
+          keyLeft,
+          y - chevron / 2,
+        ),
       resultCurveCopy.aboveCapLegend,
     ]);
   }
   if (drawnMarks.has("unreliable")) {
     keyItems.push([
-      (y) => earMark(doc, "left", keyLeft, y, true, 3.4),
+      (y) =>
+        svg(doc, "circle", {
+          class: "result-curve-key-edge result-curve-key-unsure",
+          cx: keyLeft,
+          cy: y,
+          r: 3.6,
+          fill: "none",
+          "stroke-width": 1.4,
+          "stroke-dasharray": "2 2",
+        }),
       resultCurveCopy.unsureLegend,
     ]);
   }
@@ -420,8 +444,9 @@ export function drawResultCurve(
       return element;
     };
     const x = xOf(index, ear);
-    if (point.levelDb !== null) {
-      const y = yOf(point.levelDb);
+    const markerDb = point.levelDb ?? point.caughtFloorDb;
+    if (markerDb !== undefined) {
+      const y = yOf(markerDb);
       const glow =
         point.lowDb === null || point.highDb === null
           ? []
@@ -446,21 +471,15 @@ export function drawResultCurve(
         pointOf(earMark(doc, ear, x, y)),
       ];
     }
-    // An arrow points at the known lower bound, or outside the scale for an unknown bound.
-    if (point.mark === "betterThanFloor" || point.mark === "worseThanCap") {
-      const down = point.mark === "betterThanFloor";
-      const tip = down
-        ? point.caughtFloorDb === undefined
-          ? sky.bottom + edgeGap + chevron
-          : yOf(point.caughtFloorDb)
-        : sky.top - edgeGap - chevron;
-      const base = down ? tip - chevron : tip + chevron;
+    if (point.mark === "worseThanCap") {
       return [
         pointOf(
-          svg(doc, "path", {
-            class: `result-curve-edge result-curve-line-${ear}`,
-            d: `M${x - chevron * 0.8},${base} L${x},${tip} L${x + chevron * 0.8},${base}`,
-          }),
+          upwardChevron(
+            doc,
+            `result-curve-edge result-curve-line-${ear}`,
+            x,
+            sky.top - edgeGap - chevron,
+          ),
         ),
       ];
     }

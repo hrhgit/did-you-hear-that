@@ -19,17 +19,70 @@ export function canPaint(doc: Document): boolean {
 
 /** Every portrait on the page, painted again on one shared frame clock. */
 const portraits = new Set<HTMLCanvasElement>();
+const seenConnected = new WeakSet<HTMLCanvasElement>();
+const staticKey = new WeakMap<HTMLCanvasElement, string>();
+const watchedWindows = new WeakSet<Window>();
+const observers = new WeakMap<Window, ResizeObserver>();
 let ticking = false;
 
-function paintPortrait(canvas: HTMLCanvasElement, nowMs: number): void {
+function ensureTicking(view: Window | null | undefined): void {
+  if (
+    view === null ||
+    view === undefined ||
+    ticking ||
+    portraits.size === 0 ||
+    view.document.visibilityState === "hidden"
+  ) {
+    return;
+  }
+  ticking = true;
+  view.requestAnimationFrame(tick);
+}
+
+function watchWindow(view: Window): void {
+  if (watchedWindows.has(view)) {
+    return;
+  }
+  watchedWindows.add(view);
+  view.document.addEventListener("visibilitychange", () => {
+    if (view.document.visibilityState !== "hidden") {
+      ensureTicking(view);
+    }
+  });
+  view.addEventListener("resize", () => {
+    ensureTicking(view);
+  });
+  view
+    .matchMedia?.("(prefers-reduced-motion: reduce)")
+    .addEventListener?.("change", () => {
+      ensureTicking(view);
+    });
+  const ResizeObserverCtor = (
+    view as Window & { ResizeObserver?: typeof ResizeObserver }
+  ).ResizeObserver;
+  if (typeof ResizeObserverCtor === "function") {
+    observers.set(
+      view,
+      new ResizeObserverCtor(() => {
+        ensureTicking(view);
+      }),
+    );
+  }
+}
+
+function paintPortrait(
+  canvas: HTMLCanvasElement,
+  nowMs: number,
+  still: boolean,
+): "hidden" | "static" | "animating" {
   const cssWidth = canvas.clientWidth;
   const cssHeight = canvas.clientHeight;
   if (cssWidth === 0 || cssHeight === 0) {
-    return;
+    return "hidden";
   }
   const ctx = canvas.getContext("2d");
   if (ctx === null) {
-    return;
+    return "static";
   }
   const ratio = Math.min(
     2,
@@ -37,12 +90,17 @@ function paintPortrait(canvas: HTMLCanvasElement, nowMs: number): void {
   );
   const width = Math.max(1, Math.round(cssWidth * ratio));
   const height = Math.max(1, Math.round(cssHeight * ratio));
+  const id = canvas.dataset.creature as GhostSoundId;
+  const mood = (canvas.dataset.mood ?? "awake") as CreatureMood;
+  const isStatic = still || mood === "asleep";
+  const key = `${String(width)}x${String(height)}:${mood}:${still ? "1" : "0"}`;
+  if (isStatic && staticKey.get(canvas) === key) {
+    return "static";
+  }
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width;
     canvas.height = height;
   }
-  const id = canvas.dataset.creature as GhostSoundId;
-  const mood = (canvas.dataset.mood ?? "awake") as CreatureMood;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, width, height);
   const scale = Math.min(width, height) / 112;
@@ -51,31 +109,64 @@ function paintPortrait(canvas: HTMLCanvasElement, nowMs: number): void {
   if (mood === "outline") {
     ctx.globalAlpha = 0.35;
   }
-  // A creature asleep keeps still; an awake one breathes, blinks and sways in place. Each keeps
-  // its own phase, so the row never moves in step.
+  // A creature asleep (or under reduced motion) keeps still; an awake one breathes and blinks.
+  // Each keeps its own phase, so the row never moves in step.
   const phase =
     canvas.dataset.phase === undefined ? 0 : Number(canvas.dataset.phase);
   paintCreature(ctx, id, {
-    t: mood === "asleep" ? phase : nowMs / 1000 + phase,
+    t: isStatic ? phase : nowMs / 1000 + phase,
     mood: mood === "asleep" ? "asleep" : "awake",
     stride: 0,
     menace: 0,
   });
+  if (isStatic) {
+    staticKey.set(canvas, key);
+    return "static";
+  }
+  staticKey.delete(canvas);
+  return "animating";
 }
 
 function tick(nowMs: number): void {
+  let firstView: Window | null = null;
+  let keepTicking = false;
   for (const canvas of portraits) {
-    if (!canvas.isConnected) {
+    const view = canvas.ownerDocument.defaultView;
+    if (firstView === null && view !== null) {
+      firstView = view;
+    }
+    if (canvas.isConnected) {
+      seenConnected.add(canvas);
+    } else if (seenConnected.has(canvas)) {
+      portraits.delete(canvas);
+      staticKey.delete(canvas);
+      if (view !== null) {
+        observers.get(view)?.unobserve(canvas);
+      }
+      continue;
+    } else {
+      keepTicking = true;
       continue;
     }
-    paintPortrait(canvas, nowMs);
+    if (canvas.ownerDocument.visibilityState === "hidden") {
+      continue;
+    }
+    const still =
+      view?.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    if (paintPortrait(canvas, nowMs, still) === "animating") {
+      keepTicking = true;
+    }
   }
-  const view = [...portraits][0]?.ownerDocument.defaultView;
-  if (portraits.size === 0 || view === null || view === undefined) {
+  if (
+    !keepTicking ||
+    portraits.size === 0 ||
+    firstView === null ||
+    firstView.document.visibilityState === "hidden"
+  ) {
     ticking = false;
     return;
   }
-  view.requestAnimationFrame(tick);
+  firstView.requestAnimationFrame(tick);
 }
 
 let phaseCount = 0;
@@ -99,9 +190,11 @@ export function drawCreature(
   canvas.setAttribute("aria-hidden", "true");
   if (canPaint(doc)) {
     portraits.add(canvas);
-    if (!ticking) {
-      ticking = true;
-      doc.defaultView?.requestAnimationFrame(tick);
+    const view = doc.defaultView;
+    if (view !== null) {
+      watchWindow(view);
+      observers.get(view)?.observe(canvas);
+      ensureTicking(view);
     }
   }
   return canvas;
@@ -111,6 +204,8 @@ export function drawCreature(
 export function setCreatureMood(art: Element, mood: CreatureMood): void {
   if (art.getAttribute("data-mood") !== mood) {
     art.setAttribute("data-mood", mood);
+    staticKey.delete(art as HTMLCanvasElement);
+    ensureTicking(art.ownerDocument.defaultView);
   }
 }
 
@@ -119,6 +214,11 @@ export function forgetLostPortraits(): void {
   for (const canvas of portraits) {
     if (!canvas.isConnected) {
       portraits.delete(canvas);
+      staticKey.delete(canvas);
+      const view = canvas.ownerDocument.defaultView;
+      if (view !== null) {
+        observers.get(view)?.unobserve(canvas);
+      }
     }
   }
 }

@@ -790,7 +790,7 @@ So `summarizeVisit`, `resultPicture`, the missed-sound replay and the swapped re
 
 ### The log
 
-The recorder gains `practiceScored`, `practiceDiscarded`, `practiceAnswerIgnored`, `practicePlayRefused` and `countingStarted({ roomIndex, attempt, searchStartLevelDb, atMs })`; `attemptStarted` gains `searchFloorDb` and `responseWindowMs`. Practice goes to `log.practice`, never to `trials`, `ignoredAnswers` or `refusedPlays` (D18). The engine's result holds only the search's trial records, as today. So every reader of the log counts exactly what it counted before: the summary's catch counts, false alarms, ignored answers and its visit rule; the replay's missed sounds; the picture; the saved visit's checks. Practice is still in the log, so a whole visit can be read back, and the no-headphone replay (brief 09) may show it.
+The recorder gains `practiceScored`, `practiceDiscarded`, `practiceAnswerIgnored`, `practicePlayRefused` and `countingStarted({ roomIndex, attempt, searchStartLevelDb, atMs })`; `attemptStarted` gains `searchFloorDb` and `responseWindowMs`. Practice goes to `log.practice`, never to `trials`, `ignoredAnswers` or `refusedPlays` (D18). The engine's result holds only the search's trial records, as today. So every reader of the log counts exactly what it counted before: the summary's catch counts, false alarms, ignored answers and its visit rule; the replay's missed sounds; the picture; the saved visit's checks. Practice is still in the log, so a whole visit can be read back.
 
 ### Practice in the swapped repeat
 

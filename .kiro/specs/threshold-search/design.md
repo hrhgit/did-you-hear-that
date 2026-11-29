@@ -680,7 +680,7 @@ The first complete run of the checks (D30) happens through the CLI, which report
 
 The branch `experiment/no-spec-measured` keeps the evidence without changing `experiment/no-spec`, which the roadmap asks to keep as produced.
 
-**D24. The room result carries every trial record.** The session also keeps a visit log. The engine's own records make the result self-checking (CP6), let regression tests show exactly what happened, and give brief 09's log validator the rules in executable form: replaying a stored log's responses with its seed must reproduce its trials (CP9).
+**D24. The room result carries every trial record.** The session also keeps a visit log. The engine's own records make the result self-checking (CP6), and let regression tests show exactly what happened: replaying a stored log's responses with its seed must reproduce its trials (CP9).
 
 **D25. The search starts at −25 and descends after catches, as the steering says.** The ASHA guideline's basic procedure starts below the expected threshold and ascends, with a familiarisation tone first. The steering's version starts at a moderate level so that the first sound is clearly heard, and the monster then gets quieter. That is the product's premise, and the found rule only counts ascending presentations either way. No separate familiarisation trial is added. The calibration step already plays sound at the anchor level.
 

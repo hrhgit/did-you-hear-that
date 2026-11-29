@@ -224,8 +224,15 @@ export const oneRoomCopy = Object.freeze({
   shelfLabel: "Who is in the room",
   /** On the card of a creature whose search is over. */
   goneLabel: "Gone home",
-  /** The marks under the two bars of a card: the quietest catch on each side. */
-  sideMarks: Object.freeze({ left: "L", right: "R" }),
+  listeningRecord: Object.freeze({
+    /** Under the cards while the visit is paused, before a creature is chosen. */
+    choosePrompt: "Choose a creature to see its quietest catch on each side.",
+    quietestCatch: "Quietest catch",
+    noCatches: "No catches yet",
+    louder: "Louder",
+    quieter: "Quieter",
+    earMarks: Object.freeze({ left: "Left", right: "Right" }),
+  }),
 });
 
 /** A creature's catches on its card: "4 caught". */

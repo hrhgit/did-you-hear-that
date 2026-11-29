@@ -10,6 +10,7 @@ interface CurvePoint {
   readonly roomId: GhostSoundId;
   readonly pitchLabel: string;
   readonly mark: "found" | "betterThanFloor" | "worseThanCap" | "unreliable";
+  readonly caughtFloorDb?: number;
   /** dB relative to the calibration, for `found` only. */
   readonly levelDb: number | null;
   readonly lowDb: number | null;
@@ -28,7 +29,7 @@ Null when fewer than two columns have a found ear on either side (R1.7). Since t
 
 The range comes from the fine-level-estimate fields when present; otherwise null.
 
-As built (2026-11-25): the picture had no level in dB, only a depth on the floor's own scale, so `PictureWing` and `EarlierWing` gained an optional `levelDb`, set for a found ear only. `CurvePoint` keeps `ear`, `mark`, `levelDb`, `lowDb`, `highDb` and `earlierDb`; the room and pitch label sit on the column. `ResultCurve` also says `hasEarlier`, which shows the earlier legend. The grid steps are 10, 20, 30 or 40 dB, the smallest that gives at most four lines, and the chart is at least 20 dB tall. Marks for `betterThanFloor`, `worseThanCap` and unreliable sit just outside the scale, so that they never read as a level on it.
+As built (2026-11-25), `PictureWing` and `EarlierWing` gained an optional `levelDb` for a found ear. `CurvePoint` keeps the ear, result state, level, range, and earlier level. The room and pitch label sit on the column. `ResultCurve` uses `hasEarlier` to show the earlier legend. The grid uses the smallest step of 10, 20, 30 or 40 dB that gives at most four lines. The chart is at least 20 dB tall. A confirmed minimum uses `caughtFloorDb` as its marker position.
 
 ## Drawing
 
@@ -40,7 +41,7 @@ As built (2026-11-25): the picture had no level in dB, only a depth on the floor
 - left ear: `--color-ear-left` (or the project's left colour), solid line, round markers; right ear: right colour, dashed line, square markers (R1.5);
 - range: a vertical whisker, 40% opacity;
 - earlier visit: both curves at 30% opacity, dotted, drawn first;
-- non-found marks: a downward arrow pointing to the recorded floor for `betterThanFloor`, at the top edge for `worseThanCap`, a hollow marker at the top for `unreliable`; they break the line.
+- Other marks break the line. A confirmed minimum uses the ear's filled marker at the recorded minimum. An uncaught loudest sound sits above the scale with an upward chevron. An unreliable result uses a hollow marker above the scale.
 
 Legend: one line, "● Left ■ Right", in small text, built from the copy.
 
@@ -76,7 +77,7 @@ The scene is the painted night of the room (`src/ui/room/art/yard.webp`), 3 : 2,
 - **The creatures stand on the ground**, one under each column, painted as the room paints them, with the pitch label in small text at their feet. They name the column; nothing else does.
 - **The left ear is a will-o'-wisp**: a warm, round, glowing orb, joined by a solid glowing line. **The right ear is a lantern**: a cool, square light, joined by a dashed glowing line. Colour, shape and line all differ.
 - **The range** is a soft glow, taller where the estimate is less sure.
-- **Past either end**: a point quieter than the house can play rests at the bottom of the sky with a small chevron pointing down; one not caught at the loudest sits at the top with a chevron pointing up; an unreliable one is a hollow, faded mark at the top. Each breaks its line.
+- **The limits of the test.** A confirmed minimum sits at its recorded level, with a filled circle for the left ear or a filled square for the right. A sound missed at the loudest level has a chevron pointing up. An unreliable result has a hollow, faded mark at the top. Each of these marks breaks its line.
 - **The earlier visit** is a faint dotted trail with faded marks, drawn first.
 - **A column the result focus picks out** gets a soft moonbeam down to its creature; so does the one whose words the visitor points at or tabs to, while the others dim.
 - **The key** (left, right, and the earlier visit when there is one) is drawn in the top right corner beside the sky, so a saved image carries it. Under the picture: only the one small note.

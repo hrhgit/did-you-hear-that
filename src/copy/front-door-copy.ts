@@ -11,10 +11,6 @@ export const frontDoorCopy = Object.freeze({
       button: "Enter the house",
       note: "Up to 5 min + setup",
     }),
-    replay: Object.freeze({
-      button: "Watch a 60 second replay",
-      note: "Not open yet",
-    }),
   }),
   privacyLine: "Nothing leaves this browser.",
   /** The name of the row of the five creatures, for a visitor who cannot see them. */

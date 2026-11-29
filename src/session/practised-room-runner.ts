@@ -92,8 +92,10 @@ interface PractiseCommonOptions {
   readonly soundRandom: RandomSource;
   readonly recorder: VisitLogRecorder;
   readonly latestOffset: LatestOffset;
-  /** The runner of the search, started once the practice ends. */
+  /** The runner of the search, started when practice ends or is skipped. */
   readonly counting: RoomRunner;
+  /** Start the counting immediately on entry when the visitor skips practice. */
+  readonly skipPractice?: boolean;
   /** Called with a decided practice sound's log entry, in the same call that decides it. */
   readonly practiceScored: (entry: ScoredPracticeTrial) => void;
   /** Called once, when the practice ends and the counting begins. */
@@ -142,7 +144,7 @@ export interface PracticeState {
   readonly notHeard: readonly PracticeMiss[];
 }
 
-/** A room runner that practises first. `goOn` ends a not-heard round and starts the counting. */
+/** A room runner with optional practice. `goOn` ends a not-heard round and starts the counting. */
 export interface PractisedRoomRunner extends RoomRunner {
   goOn(): void;
   practice(): PracticeState;
@@ -470,6 +472,10 @@ export function createPractisedRoomsRunner(
   const runner: PractisedRoomRunner = {
     start() {
       if (phase !== "idle") {
+        return;
+      }
+      if (options.skipPractice) {
+        beginCounting();
         return;
       }
       beginRound(everyTurn);

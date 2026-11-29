@@ -14,7 +14,7 @@ It adds the mixed runner, the roll call and the turn seed in `src/session`; the 
 
 Also read: every file in `.kiro/steering/`; `docs/architecture.md`; the specs under `.kiro/specs/visit-flow/`, `audible-start/` (above all the light plan in its `tasks.md`), `audio-output/`, `missed-sound-replay/` and `threshold-search/`; and the code of `src/session`, `src/audio/output`, `src/copy`, `src/ui/visit`, `src/ui/room`, `tests/properties` and `tests/e2e`.
 
-Out of scope: anything in `src/engine` (each creature's search is the threshold search, unchanged); the five sounds of `src/audio/synth`; calibration and the headphone check; the result picture, which still draws one floor for each pitch; the swapped repeat, which still runs one floor alone; saved visits; the no-headphone replay (brief 09), the robot module (brief 10) and the last door (brief 11); and what the room sounds like on real headphones, which only the owner's listening can tell.
+Out of scope: anything in `src/engine` (each creature's search is the threshold search, unchanged); the five sounds of `src/audio/synth`; calibration and the headphone check; the result picture, which still draws one floor for each pitch; the swapped repeat, which still runs one floor alone; saved visits; the robot module (brief 10) and the last door (brief 11); and what the room sounds like on real headphones, which only the owner's listening can tell.
 
 Acceptance criteria use EARS notation: ubiquitous (`THE <system> SHALL`), event-driven (`WHEN`), state-driven (`WHILE`), unwanted behaviour (`IF ... THEN`) and optional feature (`WHERE`).
 

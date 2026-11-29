@@ -18,7 +18,7 @@ for (const server of previewServers) {
   const address = `http://localhost:${server.port}${server.basePath}`;
 
   test.describe(`front door at the ${server.name} (${address})`, () => {
-    test("shows the title, the headphones line, two ways in and the privacy line", async ({
+    test("shows the title, the headphones line, the way in and the privacy line", async ({
       page,
     }) => {
       await openPage(page, address);
@@ -33,25 +33,13 @@ for (const server of previewServers) {
       const ways = page.getByRole("group", {
         name: frontDoorCopy.choicesLabel,
       });
-      await expect(ways.getByRole("button")).toHaveCount(2);
+      await expect(ways.getByRole("button")).toHaveCount(1);
       for (const choice of Object.values(frontDoorCopy.choices)) {
         await expect(
           ways.getByRole("button", { name: choice.button }),
         ).toBeVisible();
       }
       expect(await page.evaluate(() => document.title)).toBe(siteTitle);
-    });
-
-    test("keeps the replay door shut until it is built", async ({ page }) => {
-      await openPage(page, address);
-      const replay = page.getByRole("button", {
-        name: frontDoorCopy.choices.replay.button,
-      });
-      await expect(replay).toBeDisabled();
-      await replay.click({ force: true });
-      await expect(
-        page.getByRole("heading", { level: 1, name: siteTitle }),
-      ).toBeVisible();
     });
 
     test("has a dark background and text with enough contrast", async ({
@@ -76,7 +64,7 @@ for (const server of previewServers) {
         relativeLuminance(colours.background),
         `luminance of ${colours.background}`,
       ).toBeLessThanOrEqual(0.05);
-      expect(colours.texts.length).toBeGreaterThanOrEqual(8);
+      expect(colours.texts.length).toBeGreaterThanOrEqual(6);
       for (const text of colours.texts) {
         expect(
           contrastRatio(text, colours.background),

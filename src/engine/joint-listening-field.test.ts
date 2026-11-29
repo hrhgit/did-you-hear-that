@@ -91,6 +91,69 @@ describe("joint listening", () => {
     ]);
   });
 
+  it.each(["great", "good"] as const)(
+    "checks the middle between one %s floor catch and an earlier louder catch",
+    (floorGrade) => {
+      const ear = createJointEarSearch(
+        "left",
+        { ...hearingMethodConfig, floorDb: -40 },
+        fieldOf(),
+        8000,
+      );
+      ear.recordAt(-25, "caught", "great");
+      ear.recordAt(-33, "caught", "perfect");
+      ear.recordAt(-37, "caught", "perfect");
+      ear.recordAt(-40, "caught", floorGrade);
+      expect(ear.ending()).toBeUndefined();
+      expect(ear.next().levelDb).toBe(-38);
+      ear.record("missed");
+      expect(ear.next().levelDb).toBe(-38);
+      ear.record("wrongSide");
+      expect(ear.next().levelDb).toBe(-37);
+      ear.record("caught", "perfect");
+      expect(ear.ending()).toMatchObject({ kind: "found" });
+      const ending = ear.ending();
+      if (ending?.kind === "found") {
+        expect(ending.thresholdDb).toBeGreaterThanOrEqual(-38);
+        expect(ending.thresholdDb).toBeLessThanOrEqual(-37);
+      }
+      expect(ear.presentations().find((t) => t.levelDb === -40)?.outcome).toBe(
+        "caught",
+      );
+    },
+  );
+
+  it("uses the middle of a wider gap after a surprising low catch", () => {
+    const ear = createJointEarSearch(
+      "left",
+      { ...hearingMethodConfig, floorDb: -40 },
+      fieldOf(),
+      500,
+    );
+    ear.recordAt(-22, "caught", "perfect");
+    ear.recordAt(-36, "caught", "perfect");
+    expect(ear.ending()).toBeUndefined();
+    expect(ear.next().levelDb).toBeGreaterThanOrEqual(-32);
+    expect(ear.next().levelDb).toBeLessThanOrEqual(-26);
+  });
+
+  it("narrows successful quiet checks towards the actual floor", () => {
+    const ear = createJointEarSearch(
+      "left",
+      { ...hearingMethodConfig, floorDb: -40 },
+      fieldOf(),
+      8000,
+    );
+    ear.recordAt(-37, "caught", "perfect");
+    ear.recordAt(-40, "caught", "perfect");
+    for (const levelDb of [-38, -40]) {
+      expect(ear.ending()).toBeUndefined();
+      expect(ear.next().levelDb).toBe(levelDb);
+      ear.record("caught", "perfect");
+    }
+    expect(ear.ending()?.kind).toBe("betterThanFloor");
+  });
+
   it("checks a louder sound locally after repeated late floor catches", () => {
     for (const timelyAtCap of [true, false]) {
       const field = fieldOf();

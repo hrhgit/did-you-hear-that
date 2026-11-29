@@ -116,9 +116,9 @@ export interface PracticeScreen {
 
 /**
  * A creature's card along the foot of the room (one-room design.md, "The creatures"): who it is,
- * whether it is still about, how many of its sounds were caught, and a bar at each side for the
- * quietest catch on that side. Everything on it changes only when a room run begins, when a trial
- * is scored and when its search ends, so it says nothing of a trial that is still open. During the
+ * whether it is still about, how many of its sounds were caught, and the quietest catch for each
+ * ear, which the page shows for a chosen creature only while the room is paused. These records change only when a
+ * room run begins, a trial is scored or its search ends, so they say nothing of an open trial. During the
  * roll call it also shows who is making the practice sound, never on which side.
  */
 export type CreatureScreen = ShelfCreature;

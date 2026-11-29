@@ -271,6 +271,9 @@ test.describe("the result of a visit", () => {
       (room) => room.room.roomId === "attic",
     )!.searchFloorDb!;
     const mixed = withEars(fullVisit, {
+      corridor: {
+        right: { ...counts, state: "betterThanFloor" },
+      },
       attic: {
         left: { ...counts, state: "betterThanFloor" },
         right: { ...counts, state: "worseThanCap" },
@@ -287,9 +290,10 @@ test.describe("the result of a visit", () => {
     await openSheet(page, mixed);
     await settle(page);
 
-    // Past either end of the search, a mark beyond that end of the sky; no level, a hollow mark.
+    // A caught minimum is an ear marker on the scale. Unmeasured results sit above it.
     for (const [roomId, side, mark] of [
       ["attic", "left", "betterThanFloor"],
+      ["corridor", "right", "betterThanFloor"],
       ["attic", "right", "worseThanCap"],
       ["stairs", "left", "unreliable"],
       ["stairs", "right", "found"],
@@ -302,14 +306,21 @@ test.describe("the result of a visit", () => {
     expect(await heightOf(page, "attic", "right")).toBeGreaterThan(
       await heightOf(page, "stairs", "right"),
     );
-    // The tip points at the measured level, including at the bottom grid line.
-    const boundHeight = await drawnPoint(page, "attic", "left").evaluate(
-      (mark) => {
-        const box = (mark as SVGGraphicsElement).getBBox();
-        return -(box.y + box.height);
-      },
+    const leftMinimum = drawnPoint(page, "attic", "left");
+    const rightMinimum = drawnPoint(page, "corridor", "right");
+    await expect(leftMinimum).toHaveJSProperty("localName", "circle");
+    await expect(rightMinimum).toHaveJSProperty("localName", "rect");
+    await expect(leftMinimum).toHaveAttribute("fill", "var(--curve-left)");
+    await expect(rightMinimum).toHaveAttribute("fill", "var(--curve-right)");
+    const measuredHeight = await heightOf(page, "stairs", "right");
+    expect(await heightOf(page, "attic", "left")).toBeCloseTo(
+      measuredHeight,
+      3,
     );
-    expect(boundHeight).toBeCloseTo(await heightOf(page, "stairs", "right"), 3);
+    expect(await heightOf(page, "corridor", "right")).toBeCloseTo(
+      measuredHeight,
+      3,
+    );
     await expect(floorWords(page, "attic")).toContainText(
       `Caught at −${Math.abs(caughtFloorDb)} dB`,
     );

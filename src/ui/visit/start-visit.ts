@@ -13,9 +13,11 @@ import { joinSwapButtons } from "./join-swap-buttons";
 import { listenForAnswers } from "./listen-for-answers";
 import type { VisitSnapshot } from "../../session/visit-flow-types";
 import { reactionOfEvent } from "./reaction-of-event";
+import { createLiveVisitJournal } from "./live-visit-journal";
 import { createDevVisitLog } from "./send-dev-visit-log";
 import { screenOfSnapshot, type NoticeAction } from "./screen-of-snapshot";
 import { createCaption } from "./show-caption";
+import { createRoomCountdown } from "./room-countdown";
 import { createScreenView } from "./show-screen";
 
 /**
@@ -43,10 +45,20 @@ export function startVisit(
 
   const page = buildVisitPage(doc, main);
 
+  const journal = import.meta.env.DEV
+    ? createLiveVisitJournal(view)
+    : undefined;
+  const timer = createSystemTimer();
+  const updateRoomCountdown = createRoomCountdown(timer, page.roomTime);
   const flow = createVisitFlow({
     window: view,
-    timer: createSystemTimer(),
+    timer,
     seed: visitSeed,
+    ...(journal && { onTrialPresented: journal.presented }),
+    onRoomClock: (reading) => {
+      updateRoomCountdown(reading.remainingMs, reading.phase === "running");
+      journal?.note("roomClock", reading);
+    },
   });
   // Saved visits stay in this browser. The archive is the only way the page reaches them.
   const archive = createVisitArchive({
@@ -98,15 +110,26 @@ export function startVisit(
     button.addEventListener("click", action);
   };
   press(page.frontDoor.choiceButtons.full, () => {
+    journal?.begin(visitSeed);
     flow.chooseVisit("full");
   });
+  const checkAnswerButtons = Object.values(page.headphoneCheck.answerButtons);
   press(page.headphoneCheck.playButton, () => {
+    for (const button of checkAnswerButtons) {
+      delete button.dataset.selected;
+    }
+    journal?.note("headphoneCheckPlayed");
     flow.playHeadphoneCheck();
   });
   for (const [answer, button] of Object.entries(
     page.headphoneCheck.answerButtons,
   )) {
     press(button, () => {
+      for (const sibling of checkAnswerButtons) {
+        delete sibling.dataset.selected;
+      }
+      button.dataset.selected = "true";
+      journal?.note("headphoneCheckAnswer", { answer });
       flow.answerHeadphoneCheck(answer as CheckAnswer);
     });
   }
@@ -115,6 +138,9 @@ export function startVisit(
   });
   press(page.rules.enterButton, () => {
     flow.proceed();
+  });
+  press(page.rules.skipPracticeButton, () => {
+    flow.proceed({ skipPractice: true });
   });
   press(page.pauseButton, () => {
     flow.pause();
@@ -172,11 +198,13 @@ export function startVisit(
     page,
     listening: () => screenView.current()?.answersShown === true,
     onAnswer: (side, pressedAtMs) => {
+      journal?.note("answer", { side, pressedAtMs });
       flow.answer(side, pressedAtMs);
     },
   });
 
   flow.onEvent((event) => {
+    journal?.event(event);
     const reaction = reactionOfEvent(event);
     if (reaction !== null) {
       screenView.react(reaction);
@@ -185,9 +213,12 @@ export function startVisit(
   const show = (snapshot: VisitSnapshot): void => {
     // The picture is drawn before its sheet appears, and forgotten once the visit has left it.
     // During a swapped repeat it is only out of sight.
+    journal?.state(snapshot);
+    page.roomTime.hidden =
+      snapshot.stage !== "room" || snapshot.practice?.phase !== "counting";
     if (snapshot.stage === "result") {
-      resultView.show(snapshot, snapshot.turnBackLine);
       devVisitLog.finished(snapshot);
+      resultView.show(snapshot, snapshot.turnBackLine);
     } else if (snapshot.stage !== "swappedRepeat") {
       resultView.clear();
     }

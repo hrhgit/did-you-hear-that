@@ -11,7 +11,6 @@ export const resultCurveCopy = Object.freeze({
   rightLegend: "Right",
   earlierLegend: "Earlier visit",
   /** The marks of an ear with no level, named in the key only when drawn. */
-  belowFloorLegend: "Caught at limit",
   aboveCapLegend: "Not caught",
   unsureLegend: "No level",
   /** Beside the dashed line of the headphones' quiet cut. */
