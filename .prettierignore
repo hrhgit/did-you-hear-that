@@ -6,3 +6,4 @@ package-lock.json
 *.md
 .kiro/
 docs/experiments/
+docs/submission/video/

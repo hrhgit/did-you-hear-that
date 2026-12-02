@@ -21,8 +21,7 @@ Plenty of people spend hours a day with headphones on, and almost none of them h
 - **Front door.** A music box theme plays while you check that left and right aren't swapped. From then on you leave the volume alone.
 - **Roll call.** Five creatures live in a moonlit yard, one for each pitch: Thump, Murmur, Tink, Scritch and Squeak. Each one makes its sound clearly, alternating sides, so you learn what to listen for. This part counts for nothing.
 - **The counted room.** A soft beat keeps time while the creatures creep in to snuff the candle of Jack, a jack-o'-lantern. When you hear one, press the side it came from. A catch kicks it away, and the next time it comes back quieter. A miss lets it bite Jack. Some turns have no sound at all. Catches in a row build a combo. The room closes after at most 3 minutes.
-- **Last door.** A voice reads three digits in noise and you type them.
-- **Result.** The yard comes back as a chart. Each creature has a lane, and light reaches left and right as far as each ear could still catch that pitch. If your ears look far apart at one pitch, you can swap the headphones around and repeat that creature. That tells an ear difference from an earpiece difference.
+- **Result.** As soon as counting ends, the yard turns into a chart: your left and right ear at each of the five pitches, each with its likely range, next to a plain statement of what it can and cannot tell. If your ears look far apart at one pitch, you can swap the headphones around and repeat that creature. That tells an ear difference from an earpiece difference.
 
 Nothing leaves the browser: there are no accounts, no server and no analytics. You can save the chart as an image, and keep the visit in the browser to compare with a later one.
 

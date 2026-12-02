@@ -6,6 +6,18 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["vite", "--port", "5180", "--strictPort"],
       "port": 5180
+    },
+    {
+      "name": "video",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5190",
+        "--directory",
+        "docs/submission/video"
+      ],
+      "port": 5190
     }
   ]
 }

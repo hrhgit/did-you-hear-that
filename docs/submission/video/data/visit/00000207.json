@@ -1,0 +1,54 @@
+{
+  "visit": "2026-12-02T09-19-22-926Z-304437ba8841cad9cc36f19b8324f720",
+  "sequence": 207,
+  "kind": "trialScored",
+  "at": "2026-12-02T09:21:48.499Z",
+  "elapsedMs": 145571,
+  "detail": {
+    "kind": "trialScored",
+    "room": {
+      "roomIndex": 1,
+      "roomId": "corridor",
+      "frequencyHz": 1000
+    },
+    "trial": {
+      "order": 61,
+      "roomIndex": 1,
+      "attempt": 1,
+      "trialNumber": 13,
+      "gapBeforeMs": 640,
+      "presentedAtMs": 144960.29999999702,
+      "windowStartMs": 145087.80666666594,
+      "kind": "sound",
+      "ear": "left",
+      "requestedLevelDb": -36,
+      "playedLevelDb": -36,
+      "clampLimit": null,
+      "status": "scored",
+      "response": "left",
+      "outcome": "caught",
+      "answeredAtMs": 145559.8999999985,
+      "responseTimeMs": 472.09333333256654,
+      "scoredAtMs": 145560.8999999985
+    },
+    "reaction": "ripple",
+    "judgement": "perfect",
+    "standing": {
+      "score": 10500,
+      "combo": 2,
+      "maxCombo": 7,
+      "flame": 96,
+      "flameMax": 100,
+      "relights": 0,
+      "counts": {
+        "perfect": 25,
+        "great": 11,
+        "good": 5,
+        "miss": 16,
+        "wrong": 0,
+        "trick": 1,
+        "steady": 6
+      }
+    }
+  }
+}

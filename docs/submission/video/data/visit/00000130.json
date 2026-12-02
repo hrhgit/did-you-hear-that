@@ -1,0 +1,11 @@
+{
+  "visit": "2026-12-02T09-19-22-926Z-304437ba8841cad9cc36f19b8324f720",
+  "sequence": 130,
+  "kind": "answer",
+  "at": "2026-12-02T09:20:52.268Z",
+  "elapsedMs": 89341,
+  "detail": {
+    "side": "left",
+    "pressedAtMs": 92263.80000000075
+  }
+}

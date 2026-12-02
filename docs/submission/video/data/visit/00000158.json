@@ -1,0 +1,54 @@
+{
+  "visit": "2026-12-02T09-19-22-926Z-304437ba8841cad9cc36f19b8324f720",
+  "sequence": 158,
+  "kind": "trialScored",
+  "at": "2026-12-02T09:21:11.225Z",
+  "elapsedMs": 108298,
+  "detail": {
+    "kind": "trialScored",
+    "room": {
+      "roomIndex": 3,
+      "roomId": "stairs",
+      "frequencyHz": 4000
+    },
+    "trial": {
+      "order": 43,
+      "roomIndex": 3,
+      "attempt": 1,
+      "trialNumber": 9,
+      "gapBeforeMs": 1066,
+      "presentedAtMs": 106560,
+      "windowStartMs": 106688.15799999925,
+      "kind": "sound",
+      "ear": "right",
+      "requestedLevelDb": -36,
+      "playedLevelDb": -36,
+      "clampLimit": null,
+      "status": "scored",
+      "response": "none",
+      "outcome": "missed",
+      "answeredAtMs": null,
+      "responseTimeMs": null,
+      "scoredAtMs": 108289.59999999776
+    },
+    "reaction": "slipped",
+    "judgement": "miss",
+    "standing": {
+      "score": 7700,
+      "combo": 0,
+      "maxCombo": 7,
+      "flame": 80,
+      "flameMax": 100,
+      "relights": 0,
+      "counts": {
+        "perfect": 19,
+        "great": 7,
+        "good": 5,
+        "miss": 13,
+        "wrong": 0,
+        "trick": 0,
+        "steady": 2
+      }
+    }
+  }
+}

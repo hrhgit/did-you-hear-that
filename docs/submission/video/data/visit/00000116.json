@@ -1,0 +1,54 @@
+{
+  "visit": "2026-12-02T09-19-22-926Z-304437ba8841cad9cc36f19b8324f720",
+  "sequence": 116,
+  "kind": "trialScored",
+  "at": "2026-12-02T09:20:42.425Z",
+  "elapsedMs": 79498,
+  "detail": {
+    "kind": "trialScored",
+    "room": {
+      "roomIndex": 2,
+      "roomId": "nursery",
+      "frequencyHz": 2000
+    },
+    "trial": {
+      "order": 29,
+      "roomIndex": 2,
+      "attempt": 1,
+      "trialNumber": 5,
+      "gapBeforeMs": 754,
+      "presentedAtMs": 77760,
+      "windowStartMs": 77888.35499999851,
+      "kind": "sound",
+      "ear": "right",
+      "requestedLevelDb": -39,
+      "playedLevelDb": -39,
+      "clampLimit": null,
+      "status": "scored",
+      "response": "none",
+      "outcome": "missed",
+      "answeredAtMs": null,
+      "responseTimeMs": null,
+      "scoredAtMs": 79489.59999999776
+    },
+    "reaction": "slipped",
+    "judgement": "miss",
+    "standing": {
+      "score": 4700,
+      "combo": 0,
+      "maxCombo": 7,
+      "flame": 64,
+      "flameMax": 100,
+      "relights": 0,
+      "counts": {
+        "perfect": 11,
+        "great": 5,
+        "good": 3,
+        "miss": 10,
+        "wrong": 0,
+        "trick": 0,
+        "steady": 2
+      }
+    }
+  }
+}

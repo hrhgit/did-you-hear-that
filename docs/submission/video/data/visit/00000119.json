@@ -1,0 +1,36 @@
+{
+  "visit": "2026-12-02T09-19-22-926Z-304437ba8841cad9cc36f19b8324f720",
+  "sequence": 119,
+  "kind": "reminderSoundScored",
+  "at": "2026-12-02T09:20:44.947Z",
+  "elapsedMs": 82019,
+  "detail": {
+    "kind": "reminderSoundScored",
+    "room": {
+      "roomIndex": 3,
+      "roomId": "stairs",
+      "frequencyHz": 4000
+    },
+    "trial": {
+      "order": 3,
+      "roomIndex": 3,
+      "attempt": 1,
+      "ear": "right",
+      "requestedLevelDb": -18,
+      "playedLevelDb": -18,
+      "clampLimit": null,
+      "gapBeforeMs": 1037,
+      "presentedAtMs": 80760.89999999851,
+      "windowStartMs": 80888.36099999852,
+      "easy": true,
+      "status": "scored",
+      "response": "right",
+      "outcome": "caught",
+      "answeredAtMs": 82009.29999999702,
+      "responseTimeMs": 1120.9389999984996,
+      "scoredAtMs": 82010
+    },
+    "reaction": "ripple",
+    "line": "There's Scritch, on your right. Keep listening."
+  }
+}

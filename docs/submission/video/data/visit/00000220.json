@@ -1,0 +1,15 @@
+{
+  "visit": "2026-12-02T09-19-22-926Z-304437ba8841cad9cc36f19b8324f720",
+  "sequence": 220,
+  "kind": "roomFinished",
+  "at": "2026-12-02T09:22:01.620Z",
+  "elapsedMs": 158692,
+  "detail": {
+    "kind": "roomFinished",
+    "room": {
+      "roomIndex": 3,
+      "roomId": "stairs",
+      "frequencyHz": 4000
+    }
+  }
+}

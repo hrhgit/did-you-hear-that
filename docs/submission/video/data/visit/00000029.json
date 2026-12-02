@@ -1,0 +1,38 @@
+{
+  "visit": "2026-12-02T09-19-22-926Z-304437ba8841cad9cc36f19b8324f720",
+  "sequence": 29,
+  "kind": "practiceSoundScored",
+  "at": "2026-12-02T09:19:36.398Z",
+  "elapsedMs": 13471,
+  "detail": {
+    "kind": "practiceSoundScored",
+    "room": {
+      "roomIndex": 4,
+      "roomId": "attic",
+      "frequencyHz": 8000
+    },
+    "trial": {
+      "order": 5,
+      "roomIndex": 4,
+      "attempt": 1,
+      "round": 1,
+      "practiceNumber": 1,
+      "ear": "left",
+      "requestedLevelDb": 0,
+      "playedLevelDb": 0,
+      "clampLimit": null,
+      "gapBeforeMs": 850,
+      "presentedAtMs": 12960,
+      "windowStartMs": 13088.859999998509,
+      "status": "scored",
+      "response": "left",
+      "outcome": "caught",
+      "answeredAtMs": 13467.699999999255,
+      "responseTimeMs": 378.84000000074593,
+      "scoredAtMs": 13468.199999999255
+    },
+    "reaction": "ripple",
+    "line": "That was Squeak.",
+    "judgement": "perfect"
+  }
+}

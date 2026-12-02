@@ -61,7 +61,7 @@ A search must always end within the trial limit and within the room's time limit
 - **worse than cap**: the visitor did not catch the loudest sound the product is allowed to play. Report that plainly and no number
 - **unreliable**: the trial limit or the room's time limit was reached, or responses were inconsistent, or the false alarm rate was too high
 
-The joint search (`joint-v1`, the shipped one) does not end unreliable for the trial limit, the room's time limit or an unconfirmed side (decided by the owner on 2026-12-01, with the counting held to 3 minutes: the result need not be exact, only plausible). A side still open then ends with its best estimate: the listening field's centre, kept between the loudest miss below its quietest catch (or the floor) and that catch (or, with no catch, between its loudest miss and the cap). A side whose misses reach the cap with no catch ends worse than cap. A false alarm rate above the limit still marks the side unreliable.
+The joint search (`joint-v1`, the shipped one) does not end unreliable for the trial limit, the room's time limit or an unconfirmed side (decided by the owner on 2026-12-01, with the counting held to 3 minutes: the result need not be exact, only plausible). A side still open then ends with its best estimate: the listening field's centre, kept between the loudest miss below its quietest catch (or the floor) and that catch (or, with no catch, between its loudest miss and the cap). A side whose misses reach the cap with no catch ends worse than cap. A false alarm rate above the visit limit still marks every side unreliable. The per-room limit does not apply to joint-v1 rooms: each sees only two or three no-sound trials, so one stray press would mark a whole pitch unreliable (decided by the owner on 2026-12-02).
 
 When both sides of a pitch end with a level, the joint search draws them toward each other, keeping half of their difference (`jointListeningConfig.sideDifferenceKeptFraction`), and holds each side inside the levels its own answers allow (decided by the owner on 2026-12-01, so that the two sides do not look far apart by chance). A difference the answers insist on is kept, though smaller than measured; one that noise alone made shrinks. In simulation, a visitor with equal ears showed a difference of 10 dB or more at 25 % of pitches before and 10 % after; a true 20 dB difference is now shown at about 10 dB at the median.
 
@@ -104,7 +104,7 @@ Every number below lives in `src/config` and is expected to change after listeni
 | Response window after a sound starts | 1.6 s. Shortened from 1.8 s to compress playtime while staying above the longest sound |
 | Gap between trials | random, 0.6 to 1.1 s. Shortened from 0.8 to 1.6 s to compress playtime |
 | Share of no-sound trials | 10 to 20 percent (search probability 14 percent) |
-| False alarm rate that marks a visit unreliable, applied to each room | above 30 percent |
+| False alarm rate that marks a room unreliable, applied to each room (not to joint-v1 rooms) | above 30 percent |
 | False alarm rate over a whole visit that marks the visit unreliable | above 20 percent |
 | Trial limit per ear per room | 20 |
 | Time limit of the counting in the room | 3 minutes from the start of counting. Practice, rests and pauses are excluded. At the limit the room closes immediately, discards any unfinished trial, and ends each search still open: the joint search with its best estimate (owner, 2026-12-01), the older searches as unreliable with the trial limit's reason. The result opens automatically |

@@ -1,0 +1,38 @@
+{
+  "visit": "2026-12-02T09-19-22-926Z-304437ba8841cad9cc36f19b8324f720",
+  "sequence": 25,
+  "kind": "practiceSoundScored",
+  "at": "2026-12-02T09:19:34.811Z",
+  "elapsedMs": 11885,
+  "detail": {
+    "kind": "practiceSoundScored",
+    "room": {
+      "roomIndex": 3,
+      "roomId": "stairs",
+      "frequencyHz": 4000
+    },
+    "trial": {
+      "order": 4,
+      "roomIndex": 3,
+      "attempt": 1,
+      "round": 1,
+      "practiceNumber": 1,
+      "ear": "right",
+      "requestedLevelDb": 0,
+      "playedLevelDb": 0,
+      "clampLimit": null,
+      "gapBeforeMs": 850,
+      "presentedAtMs": 11160.39999999851,
+      "windowStartMs": 11303.568333330353,
+      "status": "scored",
+      "response": "right",
+      "outcome": "caught",
+      "answeredAtMs": 11882.599999997765,
+      "responseTimeMs": 579.0316666674116,
+      "scoredAtMs": 11883
+    },
+    "reaction": "ripple",
+    "line": "That was Scritch.",
+    "judgement": "perfect"
+  }
+}

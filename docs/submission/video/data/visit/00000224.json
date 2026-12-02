@@ -1,0 +1,15 @@
+{
+  "visit": "2026-12-02T09-19-22-926Z-304437ba8841cad9cc36f19b8324f720",
+  "sequence": 224,
+  "kind": "roomFinished",
+  "at": "2026-12-02T09:22:04.639Z",
+  "elapsedMs": 161712,
+  "detail": {
+    "kind": "roomFinished",
+    "room": {
+      "roomIndex": 0,
+      "roomId": "cellar",
+      "frequencyHz": 500
+    }
+  }
+}

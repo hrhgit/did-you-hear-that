@@ -1,0 +1,12 @@
+{
+  "visit": "2026-12-02T09-19-22-926Z-304437ba8841cad9cc36f19b8324f720",
+  "sequence": 35,
+  "kind": "state",
+  "at": "2026-12-02T09:19:36.399Z",
+  "elapsedMs": 13472,
+  "detail": {
+    "stage": "room",
+    "phase": "counting",
+    "activationRefused": false
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "visit": "2026-12-02T09-19-22-926Z-304437ba8841cad9cc36f19b8324f720",
+  "sequence": 225,
+  "kind": "state",
+  "at": "2026-12-02T09:22:04.640Z",
+  "elapsedMs": 161712,
+  "detail": {
+    "stage": "result",
+    "activationRefused": false,
+    "visitSeed": 1988280381
+  }
+}

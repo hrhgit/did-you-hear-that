@@ -1,0 +1,38 @@
+{
+  "visit": "2026-12-02T09-19-22-926Z-304437ba8841cad9cc36f19b8324f720",
+  "sequence": 22,
+  "kind": "practiceSoundScored",
+  "at": "2026-12-02T09:19:33.020Z",
+  "elapsedMs": 10093,
+  "detail": {
+    "kind": "practiceSoundScored",
+    "room": {
+      "roomIndex": 2,
+      "roomId": "nursery",
+      "frequencyHz": 2000
+    },
+    "trial": {
+      "order": 3,
+      "roomIndex": 2,
+      "attempt": 1,
+      "round": 1,
+      "practiceNumber": 1,
+      "ear": "left",
+      "requestedLevelDb": 0,
+      "playedLevelDb": 0,
+      "clampLimit": null,
+      "gapBeforeMs": 850,
+      "presentedAtMs": 9359.89999999851,
+      "windowStartMs": 9488.958,
+      "status": "scored",
+      "response": "left",
+      "outcome": "caught",
+      "answeredAtMs": 10091.29999999702,
+      "responseTimeMs": 602.3419999970192,
+      "scoredAtMs": 10091.79999999702
+    },
+    "reaction": "ripple",
+    "line": "That was Tink.",
+    "judgement": "great"
+  }
+}

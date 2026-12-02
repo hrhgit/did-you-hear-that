@@ -1,0 +1,38 @@
+{
+  "visit": "2026-12-02T09-19-22-926Z-304437ba8841cad9cc36f19b8324f720",
+  "sequence": 16,
+  "kind": "practiceSoundScored",
+  "at": "2026-12-02T09:19:29.325Z",
+  "elapsedMs": 6399,
+  "detail": {
+    "kind": "practiceSoundScored",
+    "room": {
+      "roomIndex": 0,
+      "roomId": "cellar",
+      "frequencyHz": 500
+    },
+    "trial": {
+      "order": 1,
+      "roomIndex": 0,
+      "attempt": 1,
+      "round": 1,
+      "practiceNumber": 1,
+      "ear": "left",
+      "requestedLevelDb": 0,
+      "playedLevelDb": 0,
+      "clampLimit": null,
+      "gapBeforeMs": 850,
+      "presentedAtMs": 5759.89999999851,
+      "windowStartMs": 5888.951000000001,
+      "status": "scored",
+      "response": "left",
+      "outcome": "caught",
+      "answeredAtMs": 6395.699999999255,
+      "responseTimeMs": 506.748999999254,
+      "scoredAtMs": 6397
+    },
+    "reaction": "ripple",
+    "line": "That was Thump.",
+    "judgement": "perfect"
+  }
+}

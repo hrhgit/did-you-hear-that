@@ -1,0 +1,17 @@
+# Generated or large: recordings, frames cut from them, renders.
+data/clips/
+stage/clips/*/
+build/
+out/
+data/diagnosis/
+data/retake/
+data/window/
+
+# Archived earlier recordings, kept locally only
+data/visit-v*/
+data/visit-summary-v*.json
+stage/shots/*-v[0-9].png
+stage/shots/*.png
+!stage/shots/result.png
+!stage/shots/result-limits.png
+data/capture-timing/

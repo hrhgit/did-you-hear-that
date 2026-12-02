@@ -1,0 +1,14 @@
+{
+  "visit": "2026-12-02T09-19-22-926Z-304437ba8841cad9cc36f19b8324f720",
+  "sequence": 2,
+  "kind": "state",
+  "at": "2026-12-02T09:19:22.931Z",
+  "elapsedMs": 5,
+  "detail": {
+    "stage": "headphoneCheck",
+    "activationRefused": false,
+    "awaitingAnswer": false,
+    "judgement": null,
+    "playRefusal": null
+  }
+}

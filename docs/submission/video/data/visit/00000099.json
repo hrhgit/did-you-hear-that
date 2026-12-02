@@ -1,0 +1,37 @@
+{
+  "visit": "2026-12-02T09-19-22-926Z-304437ba8841cad9cc36f19b8324f720",
+  "sequence": 99,
+  "kind": "reminderSoundScored",
+  "at": "2026-12-02T09:20:26.181Z",
+  "elapsedMs": 63255,
+  "detail": {
+    "kind": "reminderSoundScored",
+    "room": {
+      "roomIndex": 1,
+      "roomId": "corridor",
+      "frequencyHz": 1000
+    },
+    "trial": {
+      "order": 2,
+      "roomIndex": 1,
+      "attempt": 1,
+      "ear": "left",
+      "requestedLevelDb": -13,
+      "playedLevelDb": -13,
+      "clampLimit": null,
+      "gapBeforeMs": 856,
+      "presentedAtMs": 62760.199999999255,
+      "windowStartMs": 62888.49433333258,
+      "easy": true,
+      "status": "scored",
+      "response": "left",
+      "outcome": "caught",
+      "answeredAtMs": 63244,
+      "responseTimeMs": 355.5056666674209,
+      "scoredAtMs": 63244.699999999255,
+      "timingOffsetMs": 40
+    },
+    "reaction": "ripple",
+    "line": "There's Murmur, on your left. Keep listening."
+  }
+}

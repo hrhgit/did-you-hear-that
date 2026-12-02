@@ -1,0 +1,36 @@
+{
+  "visit": "2026-12-02T09-19-22-926Z-304437ba8841cad9cc36f19b8324f720",
+  "sequence": 72,
+  "kind": "reminderSoundScored",
+  "at": "2026-12-02T09:20:05.888Z",
+  "elapsedMs": 42962,
+  "detail": {
+    "kind": "reminderSoundScored",
+    "room": {
+      "roomIndex": 2,
+      "roomId": "nursery",
+      "frequencyHz": 2000
+    },
+    "trial": {
+      "order": 1,
+      "roomIndex": 2,
+      "attempt": 1,
+      "ear": "left",
+      "requestedLevelDb": -10,
+      "playedLevelDb": -10,
+      "clampLimit": null,
+      "gapBeforeMs": 904,
+      "presentedAtMs": 42359.699999999255,
+      "windowStartMs": 42488.62566666667,
+      "easy": true,
+      "status": "scored",
+      "response": "left",
+      "outcome": "caught",
+      "answeredAtMs": 42953.89999999851,
+      "responseTimeMs": 465.2743333318431,
+      "scoredAtMs": 42954.5
+    },
+    "reaction": "ripple",
+    "line": "There's Tink, on your left. Keep listening."
+  }
+}

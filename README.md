@@ -15,8 +15,7 @@ Plenty of people wear headphones for hours a day and have never checked whether 
 1. **Front door.** The music box theme plays. You check that left and right are the right way round and leave the system volume alone from then on.
 2. **Roll call.** Five creatures live in the yard, one for each pitch: Thump, Murmur, Tink, Scritch and Squeak. Each makes its sound once, clearly, with the sides taking turns. This is practice, so you learn what each one sounds like.
 3. **The counted room.** A soft beat keeps time while the creatures creep in to snuff Jack the jack-o'-lantern's candle. When you hear one, press the side it came from. A catch kicks it away and the next time it comes back quieter. A miss lets it bite Jack. Some turns have no sound at all, and a press then counts as a false alarm. Catches in a row build a combo. Counting lasts at most 3 minutes.
-4. **Last door.** A voice says three digits in noise and you type them.
-5. **Result.** The yard returns as a chart: one lane per creature, light reaching left and right as far as each ear could catch that pitch. If your two ears look far apart at a pitch, you can swap the headphones around and repeat that creature, to tell an ear difference from an earpiece difference.
+4. **Result.** As soon as counting ends, the yard becomes a chart of your listening estimates: your left and right ear at each of the five pitches, each with its likely range, next to a plain statement of what the picture can and cannot tell. If your two ears look far apart at a pitch, you can swap the headphones around and repeat that creature, to tell an ear difference from an earpiece difference.
 
 Nothing leaves the browser. There are no accounts, no server and no analytics. You can save the picture as an image, and save the visit in the browser to compare with a later one.
 

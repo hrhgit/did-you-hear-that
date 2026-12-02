@@ -1,0 +1,19 @@
+{
+  "visit": "2026-12-02T09-19-22-926Z-304437ba8841cad9cc36f19b8324f720",
+  "sequence": 180,
+  "kind": "presented",
+  "at": "2026-12-02T09:21:28.702Z",
+  "elapsedMs": 125775,
+  "detail": {
+    "kind": "sound",
+    "ear": "left",
+    "levelDb": -33,
+    "windowStartMs": 128812.86000000224,
+    "windowEndMs": 130412.86000000224,
+    "roomIndex": 1,
+    "attempt": 1,
+    "trialNumber": 11,
+    "earpiece": "left",
+    "swappedRepeatRunNumber": null
+  }
+}

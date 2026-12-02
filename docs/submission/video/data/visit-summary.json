@@ -1,0 +1,180 @@
+{
+  "visit": "2026-12-02T09-19-22-926Z-304437ba8841cad9cc36f19b8324f720",
+  "pageSeed": 20261202,
+  "visitSeed": 1988280381,
+  "listenerSeed": 20261201,
+  "roomTimeLimitMs": 180000,
+  "video": {
+    "file": "clips/room.mp4",
+    "countingStartSeconds": 0,
+    "countingStartAt": "2026-12-02T09:19:36.398Z",
+    "countingStartJournalSequence": 30,
+    "countingStartElapsedMs": 13472,
+    "resultAt": "2026-12-02T09:22:04.640Z"
+  },
+  "journalFiles": 226,
+  "presentedCount": 67,
+  "scoredCount": 67,
+  "falseAlarms": 1,
+  "results": [
+    {
+      "creature": "Thump",
+      "frequencyHz": 500,
+      "left": {
+        "state": "found",
+        "thresholdDb": -36.7,
+        "lowDb": -39.9,
+        "highDb": -33.1
+      },
+      "right": {
+        "state": "found",
+        "thresholdDb": -31,
+        "lowDb": -32.7,
+        "highDb": -24.4
+      },
+      "swappedRepeatOffered": false
+    },
+    {
+      "creature": "Murmur",
+      "frequencyHz": 1000,
+      "left": {
+        "state": "found",
+        "thresholdDb": -35,
+        "lowDb": -40.1,
+        "highDb": -33.3
+      },
+      "right": {
+        "state": "found",
+        "thresholdDb": -31.7,
+        "lowDb": -32.1,
+        "highDb": -24.2
+      },
+      "swappedRepeatOffered": false
+    },
+    {
+      "creature": "Tink",
+      "frequencyHz": 2000,
+      "left": {
+        "state": "found",
+        "thresholdDb": -32,
+        "lowDb": -34,
+        "highDb": -26.9
+      },
+      "right": {
+        "state": "found",
+        "thresholdDb": -36.2,
+        "lowDb": -42.2,
+        "highDb": -33.6
+      },
+      "swappedRepeatOffered": false
+    },
+    {
+      "creature": "Scritch",
+      "frequencyHz": 4000,
+      "left": {
+        "state": "found",
+        "thresholdDb": -30.2,
+        "lowDb": -31.9,
+        "highDb": -25.5
+      },
+      "right": {
+        "state": "found",
+        "thresholdDb": -30.6,
+        "lowDb": -34.6,
+        "highDb": -27
+      },
+      "swappedRepeatOffered": false
+    },
+    {
+      "creature": "Squeak",
+      "frequencyHz": 8000,
+      "left": {
+        "state": "found",
+        "thresholdDb": -31.6,
+        "lowDb": -31.7,
+        "highDb": -24.4
+      },
+      "right": {
+        "state": "found",
+        "thresholdDb": -36.7,
+        "lowDb": -44.2,
+        "highDb": -34.3
+      },
+      "swappedRepeatOffered": false
+    }
+  ],
+  "rounds": [
+    {"seconds":0.821,"creature":"Scritch","frequencyHz":4000,"trialNumber":1,"side":"right","levelDb":-20,"silent":false,"answer":"right","outcome":"caught","responseTimeMs":679.1006666651774,"judgement":"great","combo":1,"flame":100,"journalSequence":36,"scoredJournalSequence":38},
+    {"seconds":2.619,"creature":"Murmur","frequencyHz":1000,"trialNumber":1,"side":"left","levelDb":-25,"silent":false,"answer":"left","outcome":"caught","responseTimeMs":1140.8096666644342,"judgement":"good","combo":2,"flame":100,"journalSequence":39,"scoredJournalSequence":41},
+    {"seconds":5.019,"creature":"Squeak","frequencyHz":8000,"trialNumber":1,"side":"left","levelDb":-26,"silent":false,"answer":"left","outcome":"caught","responseTimeMs":322.17233333407785,"judgement":"perfect","combo":3,"flame":100,"journalSequence":42,"scoredJournalSequence":44},
+    {"seconds":6.819,"creature":"Thump","frequencyHz":500,"trialNumber":1,"side":"right","levelDb":-29,"silent":false,"answer":"right","outcome":"caught","responseTimeMs":696.0056666636883,"judgement":"great","combo":4,"flame":100,"journalSequence":45,"scoredJournalSequence":47},
+    {"seconds":8.619,"creature":"Tink","frequencyHz":2000,"trialNumber":1,"side":"left","levelDb":-32,"silent":false,"answer":null,"outcome":"missed","responseTimeMs":null,"judgement":"miss","combo":0,"flame":90,"journalSequence":48,"scoredJournalSequence":49},
+    {"seconds":11.019,"creature":"Tink","frequencyHz":2000,"trialNumber":2,"side":"right","levelDb":-32,"silent":false,"answer":"right","outcome":"caught","responseTimeMs":631.8026666644328,"judgement":"great","combo":1,"flame":96,"journalSequence":50,"scoredJournalSequence":52},
+    {"seconds":12.819,"creature":"Thump","frequencyHz":500,"trialNumber":2,"side":"left","levelDb":-29,"silent":false,"answer":"left","outcome":"caught","responseTimeMs":365.0086666636889,"judgement":"perfect","combo":2,"flame":100,"journalSequence":53,"scoredJournalSequence":55},
+    {"seconds":14.019,"creature":"Squeak","frequencyHz":8000,"trialNumber":2,"side":"right","levelDb":-37,"silent":false,"answer":"right","outcome":"caught","responseTimeMs":582.6390000014908,"judgement":"perfect","combo":3,"flame":100,"journalSequence":56,"scoredJournalSequence":58},
+    {"seconds":15.819,"creature":"Scritch","frequencyHz":4000,"trialNumber":2,"side":"left","levelDb":-33,"silent":false,"answer":null,"outcome":"missed","responseTimeMs":null,"judgement":"miss","combo":0,"flame":90,"journalSequence":59,"scoredJournalSequence":60},
+    {"seconds":18.819,"creature":"Murmur","frequencyHz":1000,"trialNumber":2,"side":"right","levelDb":-37,"silent":false,"answer":null,"outcome":"missed","responseTimeMs":null,"judgement":"miss","combo":0,"flame":80,"journalSequence":61,"scoredJournalSequence":62},
+    {"seconds":21.219,"creature":"Scritch","frequencyHz":4000,"trialNumber":3,"side":"right","levelDb":-33,"silent":false,"answer":"right","outcome":"caught","responseTimeMs":432.3723333333328,"judgement":"perfect","combo":1,"flame":86,"journalSequence":63,"scoredJournalSequence":65},
+    {"seconds":23.019,"creature":"Squeak","frequencyHz":8000,"trialNumber":3,"side":null,"levelDb":null,"silent":true,"answer":null,"outcome":"noResponse","responseTimeMs":null,"judgement":"steady","combo":2,"flame":86,"journalSequence":66,"scoredJournalSequence":67},
+    {"seconds":26.019,"creature":"Squeak","frequencyHz":8000,"trialNumber":4,"side":"left","levelDb":-37,"silent":false,"answer":null,"outcome":"missed","responseTimeMs":null,"judgement":"miss","combo":0,"flame":76,"journalSequence":68,"scoredJournalSequence":69},
+    {"seconds":30.819,"creature":"Scritch","frequencyHz":4000,"trialNumber":4,"side":"left","levelDb":-20,"silent":false,"answer":"left","outcome":"caught","responseTimeMs":1131.8703333333397,"judgement":"good","combo":2,"flame":88,"journalSequence":73,"scoredJournalSequence":75},
+    {"seconds":32.619,"creature":"Tink","frequencyHz":2000,"trialNumber":3,"side":"left","levelDb":-22,"silent":false,"answer":"left","outcome":"caught","responseTimeMs":1214.611666668905,"judgement":"good","combo":3,"flame":94,"journalSequence":76,"scoredJournalSequence":78},
+    {"seconds":35.019,"creature":"Squeak","frequencyHz":8000,"trialNumber":5,"side":"right","levelDb":-40,"silent":false,"answer":"right","outcome":"caught","responseTimeMs":385.07233333258773,"judgement":"perfect","combo":4,"flame":100,"journalSequence":79,"scoredJournalSequence":81},
+    {"seconds":36.219,"creature":"Thump","frequencyHz":500,"trialNumber":3,"side":"left","levelDb":-37,"silent":false,"answer":"left","outcome":"caught","responseTimeMs":605.3440000007467,"judgement":"perfect","combo":5,"flame":100,"journalSequence":82,"scoredJournalSequence":84},
+    {"seconds":38.019,"creature":"Murmur","frequencyHz":1000,"trialNumber":3,"side":"left","levelDb":-28,"silent":false,"answer":"left","outcome":"caught","responseTimeMs":594.041999999994,"judgement":"perfect","combo":6,"flame":100,"journalSequence":85,"scoredJournalSequence":87},
+    {"seconds":39.819,"creature":"Murmur","frequencyHz":1000,"trialNumber":4,"side":"right","levelDb":-28,"silent":false,"answer":"right","outcome":"caught","responseTimeMs":515.41166666965,"judgement":"perfect","combo":7,"flame":100,"journalSequence":88,"scoredJournalSequence":90},
+    {"seconds":41.019,"creature":"Thump","frequencyHz":500,"trialNumber":4,"side":"right","levelDb":-40,"silent":false,"answer":null,"outcome":"missed","responseTimeMs":null,"judgement":"miss","combo":0,"flame":90,"journalSequence":91,"scoredJournalSequence":92},
+    {"seconds":44.019,"creature":"Thump","frequencyHz":500,"trialNumber":5,"side":"right","levelDb":-36,"silent":false,"answer":null,"outcome":"missed","responseTimeMs":null,"judgement":"miss","combo":0,"flame":80,"journalSequence":93,"scoredJournalSequence":94},
+    {"seconds":46.419,"creature":"Squeak","frequencyHz":8000,"trialNumber":6,"side":"left","levelDb":-32,"silent":false,"answer":null,"outcome":"missed","responseTimeMs":null,"judgement":"miss","combo":0,"flame":70,"journalSequence":95,"scoredJournalSequence":96},
+    {"seconds":51.219,"creature":"Scritch","frequencyHz":4000,"trialNumber":5,"side":"left","levelDb":-23,"silent":false,"answer":"left","outcome":"caught","responseTimeMs":659.5409999999974,"judgement":"great","combo":2,"flame":82,"journalSequence":100,"scoredJournalSequence":102},
+    {"seconds":53.019,"creature":"Thump","frequencyHz":500,"trialNumber":6,"side":"left","levelDb":-35,"silent":false,"answer":"left","outcome":"caught","responseTimeMs":346.96933333482593,"judgement":"perfect","combo":3,"flame":88,"journalSequence":103,"scoredJournalSequence":105},
+    {"seconds":54.219,"creature":"Thump","frequencyHz":500,"trialNumber":7,"side":"left","levelDb":-40,"silent":false,"answer":"left","outcome":"caught","responseTimeMs":627.2389999992447,"judgement":"great","combo":4,"flame":94,"journalSequence":106,"scoredJournalSequence":108},
+    {"seconds":56.019,"creature":"Thump","frequencyHz":500,"trialNumber":8,"side":"right","levelDb":-31,"silent":false,"answer":null,"outcome":"missed","responseTimeMs":null,"judgement":"miss","combo":0,"flame":84,"journalSequence":109,"scoredJournalSequence":110},
+    {"seconds":59.019,"creature":"Murmur","frequencyHz":1000,"trialNumber":5,"side":"right","levelDb":-34,"silent":false,"answer":null,"outcome":"missed","responseTimeMs":null,"judgement":"miss","combo":0,"flame":74,"journalSequence":111,"scoredJournalSequence":112},
+    {"seconds":62.019,"creature":"Tink","frequencyHz":2000,"trialNumber":4,"side":null,"levelDb":null,"silent":true,"answer":null,"outcome":"noResponse","responseTimeMs":null,"judgement":"steady","combo":1,"flame":74,"journalSequence":113,"scoredJournalSequence":114},
+    {"seconds":64.419,"creature":"Tink","frequencyHz":2000,"trialNumber":5,"side":"right","levelDb":-39,"silent":false,"answer":null,"outcome":"missed","responseTimeMs":null,"judgement":"miss","combo":0,"flame":64,"journalSequence":115,"scoredJournalSequence":116},
+    {"seconds":69.819,"creature":"Murmur","frequencyHz":1000,"trialNumber":6,"side":"left","levelDb":-34,"silent":false,"answer":"left","outcome":"caught","responseTimeMs":411.31366666816757,"judgement":"perfect","combo":2,"flame":76,"journalSequence":120,"scoredJournalSequence":122},
+    {"seconds":71.619,"creature":"Tink","frequencyHz":2000,"trialNumber":6,"side":"right","levelDb":-34,"silent":false,"answer":"right","outcome":"caught","responseTimeMs":603.477333334813,"judgement":"great","combo":3,"flame":82,"journalSequence":123,"scoredJournalSequence":125},
+    {"seconds":73.419,"creature":"Tink","frequencyHz":2000,"trialNumber":7,"side":"left","levelDb":-25,"silent":false,"answer":"left","outcome":"caught","responseTimeMs":399.412666665914,"judgement":"perfect","combo":4,"flame":88,"journalSequence":126,"scoredJournalSequence":128},
+    {"seconds":74.619,"creature":"Squeak","frequencyHz":8000,"trialNumber":7,"side":"left","levelDb":-28,"silent":false,"answer":"left","outcome":"caught","responseTimeMs":1250.5743333325954,"judgement":"good","combo":5,"flame":94,"journalSequence":129,"scoredJournalSequence":131},
+    {"seconds":77.019,"creature":"Squeak","frequencyHz":8000,"trialNumber":8,"side":"right","levelDb":-38,"silent":false,"answer":null,"outcome":"missed","responseTimeMs":null,"judgement":"miss","combo":0,"flame":84,"journalSequence":132,"scoredJournalSequence":133},
+    {"seconds":80.019,"creature":"Squeak","frequencyHz":8000,"trialNumber":9,"side":"right","levelDb":-38,"silent":false,"answer":"right","outcome":"caught","responseTimeMs":350.94600000223727,"judgement":"perfect","combo":1,"flame":90,"journalSequence":134,"scoredJournalSequence":136},
+    {"seconds":81.219,"creature":"Murmur","frequencyHz":1000,"trialNumber":7,"side":"right","levelDb":-30,"silent":false,"answer":"right","outcome":"caught","responseTimeMs":390.47533333483443,"judgement":"perfect","combo":2,"flame":96,"journalSequence":137,"scoredJournalSequence":139},
+    {"seconds":82.419,"creature":"Tink","frequencyHz":2000,"trialNumber":8,"side":"right","levelDb":-37,"silent":false,"answer":"right","outcome":"caught","responseTimeMs":529.6773333340825,"judgement":"perfect","combo":3,"flame":100,"journalSequence":140,"scoredJournalSequence":142},
+    {"seconds":84.219,"creature":"Squeak","frequencyHz":8000,"trialNumber":10,"side":"right","levelDb":-39,"silent":false,"answer":"right","outcome":"caught","responseTimeMs":605.4076666659239,"judgement":"great","combo":4,"flame":100,"journalSequence":143,"scoredJournalSequence":145},
+    {"seconds":86.019,"creature":"Thump","frequencyHz":500,"trialNumber":9,"side":"right","levelDb":-30,"silent":false,"answer":"right","outcome":"caught","responseTimeMs":506.21066666666593,"judgement":"perfect","combo":5,"flame":100,"journalSequence":146,"scoredJournalSequence":148},
+    {"seconds":87.231,"creature":"Scritch","frequencyHz":4000,"trialNumber":6,"side":"left","levelDb":-26,"silent":false,"answer":"left","outcome":"caught","responseTimeMs":412.0056666674209,"judgement":"perfect","combo":6,"flame":100,"journalSequence":149,"scoredJournalSequence":151},
+    {"seconds":89.019,"creature":"Scritch","frequencyHz":4000,"trialNumber":7,"side":"right","levelDb":-29,"silent":false,"answer":"right","outcome":"caught","responseTimeMs":412.61666666516976,"judgement":"perfect","combo":7,"flame":100,"journalSequence":152,"scoredJournalSequence":154},
+    {"seconds":90.219,"creature":"Scritch","frequencyHz":4000,"trialNumber":8,"side":"right","levelDb":-40,"silent":false,"answer":null,"outcome":"missed","responseTimeMs":null,"judgement":"miss","combo":0,"flame":90,"journalSequence":155,"scoredJournalSequence":156},
+    {"seconds":93.219,"creature":"Scritch","frequencyHz":4000,"trialNumber":9,"side":"right","levelDb":-36,"silent":false,"answer":null,"outcome":"missed","responseTimeMs":null,"judgement":"miss","combo":0,"flame":80,"journalSequence":157,"scoredJournalSequence":158},
+    {"seconds":95.619,"creature":"Scritch","frequencyHz":4000,"trialNumber":10,"side":"right","levelDb":-33,"silent":false,"answer":"right","outcome":"caught","responseTimeMs":674.8400000007532,"judgement":"great","combo":1,"flame":86,"journalSequence":159,"scoredJournalSequence":161},
+    {"seconds":97.418,"creature":"Scritch","frequencyHz":4000,"trialNumber":11,"side":"left","levelDb":-29,"silent":false,"answer":"left","outcome":"caught","responseTimeMs":314.41466666966153,"judgement":"perfect","combo":2,"flame":92,"journalSequence":162,"scoredJournalSequence":164},
+    {"seconds":98.619,"creature":"Thump","frequencyHz":500,"trialNumber":10,"side":"left","levelDb":-38,"silent":false,"answer":"left","outcome":"caught","responseTimeMs":663.2783333318366,"judgement":"great","combo":3,"flame":98,"journalSequence":165,"scoredJournalSequence":167},
+    {"seconds":100.418,"creature":"Murmur","frequencyHz":1000,"trialNumber":8,"side":"right","levelDb":-33,"silent":false,"answer":null,"outcome":"missed","responseTimeMs":null,"judgement":"miss","combo":0,"flame":88,"journalSequence":168,"scoredJournalSequence":169},
+    {"seconds":102.818,"creature":"Murmur","frequencyHz":1000,"trialNumber":9,"side":"left","levelDb":-32,"silent":false,"answer":"left","outcome":"caught","responseTimeMs":539.5530000000144,"judgement":"perfect","combo":1,"flame":94,"journalSequence":170,"scoredJournalSequence":172},
+    {"seconds":104.618,"creature":"Murmur","frequencyHz":1000,"trialNumber":10,"side":"left","levelDb":-37,"silent":false,"answer":null,"outcome":"missed","responseTimeMs":null,"judgement":"miss","combo":0,"flame":84,"journalSequence":173,"scoredJournalSequence":174},
+    {"seconds":107.619,"creature":"Tink","frequencyHz":2000,"trialNumber":9,"side":null,"levelDb":null,"silent":true,"answer":null,"outcome":"noResponse","responseTimeMs":null,"judgement":"steady","combo":1,"flame":84,"journalSequence":175,"scoredJournalSequence":176},
+    {"seconds":110.618,"creature":"Tink","frequencyHz":2000,"trialNumber":10,"side":"left","levelDb":-28,"silent":false,"answer":"left","outcome":"caught","responseTimeMs":606.2863333318383,"judgement":"great","combo":2,"flame":90,"journalSequence":177,"scoredJournalSequence":179},
+    {"seconds":112.418,"creature":"Murmur","frequencyHz":1000,"trialNumber":11,"side":"left","levelDb":-33,"silent":false,"answer":"left","outcome":"caught","responseTimeMs":316.73999999924854,"judgement":"perfect","combo":3,"flame":96,"journalSequence":180,"scoredJournalSequence":182},
+    {"seconds":113.618,"creature":"Thump","frequencyHz":500,"trialNumber":11,"side":"left","levelDb":-39,"silent":false,"answer":"left","outcome":"caught","responseTimeMs":554.7246666666615,"judgement":"perfect","combo":4,"flame":100,"journalSequence":183,"scoredJournalSequence":185},
+    {"seconds":115.418,"creature":"Squeak","frequencyHz":8000,"trialNumber":11,"side":"left","levelDb":-29,"silent":false,"answer":"left","outcome":"caught","responseTimeMs":616.3813333333237,"judgement":"great","combo":5,"flame":100,"journalSequence":186,"scoredJournalSequence":188},
+    {"seconds":117.218,"creature":"Squeak","frequencyHz":8000,"trialNumber":12,"side":"right","levelDb":-40,"silent":false,"answer":null,"outcome":"missed","responseTimeMs":null,"judgement":"miss","combo":0,"flame":90,"journalSequence":189,"scoredJournalSequence":190},
+    {"seconds":120.219,"creature":"Thump","frequencyHz":500,"trialNumber":12,"side":null,"levelDb":null,"silent":true,"answer":null,"outcome":"noResponse","responseTimeMs":null,"judgement":"steady","combo":1,"flame":90,"journalSequence":191,"scoredJournalSequence":192},
+    {"seconds":123.219,"creature":"Squeak","frequencyHz":8000,"trialNumber":13,"side":null,"levelDb":null,"silent":true,"answer":null,"outcome":"noResponse","responseTimeMs":null,"judgement":"steady","combo":2,"flame":90,"journalSequence":193,"scoredJournalSequence":194},
+    {"seconds":125.618,"creature":"Tink","frequencyHz":2000,"trialNumber":11,"side":"left","levelDb":-31,"silent":false,"answer":"left","outcome":"caught","responseTimeMs":522.6420000014768,"judgement":"perfect","combo":3,"flame":96,"journalSequence":196,"scoredJournalSequence":198},
+    {"seconds":127.419,"creature":"Murmur","frequencyHz":1000,"trialNumber":12,"side":null,"levelDb":null,"silent":true,"answer":"right","outcome":"falseAlarm","responseTimeMs":629.2499999992433,"judgement":"trick","combo":0,"flame":90,"journalSequence":200,"scoredJournalSequence":202},
+    {"seconds":129.219,"creature":"Thump","frequencyHz":500,"trialNumber":13,"side":null,"levelDb":null,"silent":true,"answer":null,"outcome":"noResponse","responseTimeMs":null,"judgement":"steady","combo":1,"flame":90,"journalSequence":203,"scoredJournalSequence":204},
+    {"seconds":131.618,"creature":"Murmur","frequencyHz":1000,"trialNumber":13,"side":"left","levelDb":-36,"silent":false,"answer":"left","outcome":"caught","responseTimeMs":472.09333333256654,"judgement":"perfect","combo":2,"flame":96,"journalSequence":205,"scoredJournalSequence":207},
+    {"seconds":133.419,"creature":"Murmur","frequencyHz":1000,"trialNumber":14,"side":null,"levelDb":null,"silent":true,"answer":null,"outcome":"noResponse","responseTimeMs":null,"judgement":"steady","combo":3,"flame":96,"journalSequence":208,"scoredJournalSequence":209},
+    {"seconds":136.418,"creature":"Scritch","frequencyHz":4000,"trialNumber":12,"side":"left","levelDb":-30,"silent":false,"answer":"left","outcome":"caught","responseTimeMs":518.1026666688849,"judgement":"perfect","combo":4,"flame":100,"journalSequence":211,"scoredJournalSequence":213},
+    {"seconds":137.618,"creature":"Thump","frequencyHz":500,"trialNumber":14,"side":"left","levelDb":-40,"silent":false,"answer":null,"outcome":"missed","responseTimeMs":null,"judgement":"miss","combo":0,"flame":90,"journalSequence":214,"scoredJournalSequence":215},
+    {"seconds":140.619,"creature":"Scritch","frequencyHz":4000,"trialNumber":13,"side":null,"levelDb":null,"silent":true,"answer":null,"outcome":"noResponse","responseTimeMs":null,"judgement":"steady","combo":1,"flame":90,"journalSequence":216,"scoredJournalSequence":217},
+    {"seconds":143.619,"creature":"Scritch","frequencyHz":4000,"trialNumber":14,"side":null,"levelDb":null,"silent":true,"answer":null,"outcome":"noResponse","responseTimeMs":null,"judgement":"steady","combo":2,"flame":90,"journalSequence":218,"scoredJournalSequence":219},
+    {"seconds":146.618,"creature":"Thump","frequencyHz":500,"trialNumber":15,"side":"left","levelDb":-40,"silent":false,"answer":null,"outcome":"missed","responseTimeMs":null,"judgement":"miss","combo":0,"flame":80,"journalSequence":221,"scoredJournalSequence":223}
+  ],
+  "reminders": [
+    {"seconds":29.019,"creature":"Tink","frequencyHz":2000,"side":"left","levelDb":-10,"answer":"left","outcome":"caught","responseTimeMs":465.2743333318431,"journalSequence":70,"scoredJournalSequence":72},
+    {"seconds":49.419,"creature":"Murmur","frequencyHz":1000,"side":"left","levelDb":-13,"answer":"left","outcome":"caught","responseTimeMs":355.5056666674209,"journalSequence":97,"scoredJournalSequence":99},
+    {"seconds":67.419,"creature":"Scritch","frequencyHz":4000,"side":"right","levelDb":-18,"answer":"right","outcome":"caught","responseTimeMs":1120.9389999984996,"journalSequence":117,"scoredJournalSequence":119}
+  ]
+}

@@ -1,0 +1,75 @@
+[
+ {
+  "kind": "clip",
+  "text": "The front door, the headphone check and the rules, recorded in headless Chrome by tools/shots.mjs on 2026-12-01 during a real visit on the dev server. 1× speed, nothing cut or masked. The film holds its last frame.",
+  "source": "data/clips/front-door.mp4",
+  "at": "0:19"
+ },
+ {
+  "kind": "clip",
+  "text": "The roll call of the same visit: five practice sounds, all caught. 1× speed, the last frame held.",
+  "source": "data/clips/roll-call.mp4",
+  "at": "0:29",
+  "label": "Real play by a simulated listener at 1× speed."
+ },
+ {
+  "kind": "clip",
+  "text": "The whole counted room of the visit, 148 s. The film uses four stretches of 9.6 s at 1× speed, starting at 13.72, 24.52, 43.72 and 121.72 s, chosen to start on the game's beat. The answers were given by tools/capture-listener.mjs, a simulated listener with thresholds set in data/listener.json, pressing real arrow keys.",
+  "source": "data/clips/room.mp4",
+  "at": "0:00, 0:38",
+  "label": "Real play by a simulated listener at 1× speed. Sounds from the game's own code."
+ },
+ {
+  "kind": "clip",
+  "text": "The result page of the same visit as it appeared, then scrolled. 1× speed, the last frame held.",
+  "source": "data/clips/result.mp4",
+  "at": "1:22"
+ },
+ {
+  "kind": "drawn",
+  "text": "Every turn of Murmur's left side in the visit's log (data/visit-summary.json): level and whether it was caught, at its time in the room. The band and line are the result page's range and estimate for that side.",
+  "source": "data/visit-summary.json",
+  "at": "1:07",
+  "label": "Drawn from this visit's own log."
+ },
+ {
+  "kind": "drawn",
+  "text": "White marks on the result still: the simulated listener's thresholds from data/listener.json, placed on the chart's own axis (−20 at 280 CSS px, about 7.07 px per dB).",
+  "source": "data/listener.json",
+  "at": "1:32",
+  "label": "The simulated listener had set thresholds for each ear and pitch."
+ },
+ {
+  "kind": "number",
+  "text": "2.2 percent",
+  "source": "../../experiments/spec-vs-no-spec.md",
+  "at": "1:55"
+ },
+ {
+  "kind": "number",
+  "text": "18.7 percent",
+  "source": "../../experiments/spec-vs-no-spec.md",
+  "at": "1:55"
+ },
+ {
+  "kind": "number",
+  "text": "population of 3000 listeners",
+  "source": "../../experiments/spec-vs-no-spec.md",
+  "at": "1:55",
+  "label": "3,000 simulated listeners, one run of each prompt. A small test, not a benchmark."
+ },
+ {
+  "kind": "drawn",
+  "text": "The counts of specs, steering files, hooks and property test files are counted from .kiro/ and tests/properties/ by data/build.py.",
+  "source": "data/build.py",
+  "at": "1:50",
+  "label": "Counted from the repository."
+ },
+ {
+  "kind": "drawn",
+  "text": "The game's sounds (creatures, catch chime, Jack's snuff) are rendered from src/audio/synth by tools/export-sounds.mjs and placed at the times in the visit's log; their loudness follows the logged level on a halved scale so the quietest stays audible.",
+  "source": "tools/export-sounds.mjs",
+  "at": "0:00",
+  "label": "Sounds from the game's own code."
+ }
+]

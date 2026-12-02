@@ -1,0 +1,38 @@
+{
+  "visit": "2026-12-02T09-19-22-926Z-304437ba8841cad9cc36f19b8324f720",
+  "sequence": 19,
+  "kind": "practiceSoundScored",
+  "at": "2026-12-02T09:19:31.117Z",
+  "elapsedMs": 8191,
+  "detail": {
+    "kind": "practiceSoundScored",
+    "room": {
+      "roomIndex": 1,
+      "roomId": "corridor",
+      "frequencyHz": 1000
+    },
+    "trial": {
+      "order": 2,
+      "roomIndex": 1,
+      "attempt": 1,
+      "round": 1,
+      "practiceNumber": 1,
+      "ear": "right",
+      "requestedLevelDb": 0,
+      "playedLevelDb": 0,
+      "clampLimit": null,
+      "gapBeforeMs": 850,
+      "presentedAtMs": 7560.099999997765,
+      "windowStartMs": 7688.964,
+      "status": "scored",
+      "response": "right",
+      "outcome": "caught",
+      "answeredAtMs": 8188.199999999255,
+      "responseTimeMs": 499.235999999255,
+      "scoredAtMs": 8188.89999999851
+    },
+    "reaction": "ripple",
+    "line": "That was Murmur.",
+    "judgement": "perfect"
+  }
+}

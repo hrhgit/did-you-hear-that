@@ -1,0 +1,11 @@
+{
+  "visit": "2026-12-02T09-19-22-926Z-304437ba8841cad9cc36f19b8324f720",
+  "sequence": 1,
+  "kind": "started",
+  "at": "2026-12-02T09:19:22.927Z",
+  "elapsedMs": 0,
+  "detail": {
+    "pageSeed": 20261202,
+    "roomTimeLimitMs": 180000
+  }
+}

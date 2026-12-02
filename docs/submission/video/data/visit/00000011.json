@@ -1,0 +1,16 @@
+{
+  "visit": "2026-12-02T09-19-22-926Z-304437ba8841cad9cc36f19b8324f720",
+  "sequence": 11,
+  "kind": "roomStarted",
+  "at": "2026-12-02T09:19:27.835Z",
+  "elapsedMs": 4908,
+  "detail": {
+    "kind": "roomStarted",
+    "room": {
+      "roomIndex": 3,
+      "roomId": "stairs",
+      "frequencyHz": 4000
+    },
+    "attempt": 1
+  }
+}

@@ -126,7 +126,11 @@ export function createThresholdSearch(options: {
       return finalizeEarResult({
         ending,
         presentations: ears[ear].presentations(),
-        falseAlarmRateAboveLimit,
+        // joint-v1 rooms run together and each sees only two or three no-sound trials, so one
+        // stray press would mark a whole pitch unreliable. Their false alarms are judged over the
+        // whole visit instead (`judgeVisitFalseAlarms`). The room still reports its own rate.
+        // Decided by the owner on 2026-12-02.
+        falseAlarmRateAboveLimit: falseAlarmRateAboveLimit && !jointEars,
         settings,
         method,
       });

@@ -1,0 +1,12 @@
+{
+  "visit": "2026-12-02T09-19-22-926Z-304437ba8841cad9cc36f19b8324f720",
+  "sequence": 222,
+  "kind": "roomClock",
+  "at": "2026-12-02T09:22:04.626Z",
+  "elapsedMs": 161699,
+  "detail": {
+    "phase": "stopped",
+    "usedMs": 148227.6000000015,
+    "remainingMs": 31772.39999999851
+  }
+}
