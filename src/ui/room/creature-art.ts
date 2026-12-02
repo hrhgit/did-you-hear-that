@@ -116,9 +116,7 @@ function paintPortrait(
   const scale = Math.min(width, height) / 112;
   ctx.translate(width / 2, height / 2 + 50 * scale);
   ctx.scale(scale, scale);
-  if (mood === "outline") {
-    ctx.globalAlpha = 0.35;
-  }
+  ctx.globalAlpha = mood === "outline" ? 0.35 : 1;
   // A creature asleep (or under reduced motion) keeps still; an awake one breathes and blinks.
   // Each keeps its own phase, so the row never moves in step.
   const phase =

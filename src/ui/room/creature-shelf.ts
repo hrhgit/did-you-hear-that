@@ -1,5 +1,9 @@
 import type { GhostSoundId } from "../../config/sound-id";
-import { drawCreature, setCreatureMood } from "./creature-art";
+import {
+  drawCreature,
+  forgetLostPortraits,
+  setCreatureMood,
+} from "./creature-art";
 
 /** One creature as its card shows it. Plain data: every word comes from `src/copy`. */
 export interface ShelfCreature {
@@ -195,6 +199,7 @@ export function buildCreatureShelf(
       element.hidden = creatures.length === 0;
       const ids = creatures.map(({ id }) => id).join(",");
       if (ids !== idsShown) {
+        const hadCards = cards.size > 0;
         idsShown = ids;
         cards.clear();
         for (const { id } of creatures) {
@@ -203,6 +208,9 @@ export function buildCreatureShelf(
         list.replaceChildren(
           ...[...cards.values()].map((card) => card.element),
         );
+        if (hadCards && element.isConnected) {
+          forgetLostPortraits();
+        }
       }
       if (selectedId !== null && !cards.has(selectedId)) {
         selectedId = null;

@@ -1,9 +1,5 @@
 import type { GhostSoundId } from "../../config/sound-id";
-import {
-  calibrationCopy,
-  referenceVolumeCopy,
-  roomsShortLine,
-} from "../../copy/calibration-copy";
+import { roomsShortLine } from "../../copy/calibration-copy";
 import {
   creatureCardLabel,
   creatureCaughtCountLine,
@@ -41,7 +37,6 @@ import type { ShelfCreature } from "../room/creature-shelf";
 /** The sheets of text. At most one is over the room at a time. */
 export type SheetName =
   | "frontDoor"
-  | "calibration"
   | "headphoneCheck"
   | "rules"
   | "notice"
@@ -55,19 +50,6 @@ export type SheetName =
  */
 export type NoticeAction =
   "resume" | "backToFrontDoor" | "proceed" | "goOnWithoutPractice";
-
-/** The calibration sheet. */
-export interface CalibrationScreen {
-  readonly heading: string;
-  /** The instruction for setting a comfortable device volume. */
-  readonly introLines: readonly string[];
-  /** Whether the fixed reference is playing. */
-  readonly started: boolean;
-  /** Whether a setting has been played, so that it can be kept. */
-  readonly canKeep: boolean;
-  /** What the house says about the setting, or null while only the opening lines apply. */
-  readonly statusLine: string | null;
-}
 
 /** The headphone check sheet. */
 export interface HeadphoneCheckScreen {
@@ -274,7 +256,6 @@ export interface Screen {
   readonly featured: FeaturedScreen | null;
   /** The line of the rest between two rooms, or null. */
   readonly restLine: string | null;
-  readonly calibration: CalibrationScreen | null;
   readonly headphoneCheck: HeadphoneCheckScreen | null;
   readonly notice: NoticeScreen | null;
   readonly replay: ReplayScreen | null;
@@ -536,7 +517,6 @@ export function screenOfSnapshot(snapshot: VisitSnapshot): Screen {
     creatures: [],
     featured: null,
     restLine: null,
-    calibration: null,
     headphoneCheck: null,
     notice: null,
     replay: null,
@@ -622,27 +602,9 @@ export function screenOfSnapshot(snapshot: VisitSnapshot): Screen {
   switch (snapshot.stage) {
     case "entry":
       return { ...base, sheet: "frontDoor" };
-    case "calibration": {
-      const introLines = snapshot.introLines ?? [referenceVolumeCopy.openLine];
-      return {
-        ...base,
-        sheet: "calibration",
-        calibration: {
-          heading:
-            snapshot.heading ??
-            (snapshot.again
-              ? visitCopy.recalibrateHeading
-              : visitCopy.calibrationHeading),
-          introLines: introLines.filter(
-            (line) => line !== calibrationCopy.keysLine,
-          ),
-          started: snapshot.playing,
-          canKeep: snapshot.playing && snapshot.playedSettingDb !== null,
-          // The opening lines stand above the button already.
-          statusLine: introLines.includes(snapshot.line) ? null : snapshot.line,
-        },
-      };
-    }
+    case "calibration":
+      // The visit UI no longer renders a calibration sheet; opening moves straight to the headphone check.
+      return { ...base, sheet: null };
     case "headphoneCheck":
       return {
         ...base,

@@ -283,7 +283,15 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
   let comboShown = -1;
   let scoreShown: number | null = null;
   let lastFrameMs: number | null = null;
-  let vignetteCache: { key: string; gradient: CanvasGradient } | null = null;
+  let vignetteCache: {
+    ctx: CanvasRenderingContext2D;
+    key: string;
+    gradient: CanvasGradient;
+  } | null = null;
+  let smokeGradientCache: {
+    ctx: CanvasRenderingContext2D;
+    gradient: CanvasGradient;
+  } | null = null;
   const pendingTimers = new Set<number>();
 
   const pop = (
@@ -723,19 +731,17 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
       ctx.globalAlpha = 1 - life;
       if (particle.kind === "smoke") {
         const r = particle.size * (4 + life * 10);
-        const puff = ctx.createRadialGradient(
-          particle.x,
-          particle.y,
-          0,
-          particle.x,
-          particle.y,
-          r,
-        );
-        puff.addColorStop(0, "rgba(60, 30, 80, 0.5)");
-        puff.addColorStop(1, "rgba(60, 30, 80, 0)");
-        ctx.fillStyle = puff;
+        if (smokeGradientCache === null || smokeGradientCache.ctx !== ctx) {
+          const puff = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+          puff.addColorStop(0, "rgba(60, 30, 80, 0.5)");
+          puff.addColorStop(1, "rgba(60, 30, 80, 0)");
+          smokeGradientCache = { ctx, gradient: puff };
+        }
+        ctx.translate(particle.x, particle.y);
+        ctx.scale(r, r);
+        ctx.fillStyle = smokeGradientCache.gradient;
         ctx.beginPath();
-        ctx.arc(particle.x, particle.y, r, 0, Math.PI * 2);
+        ctx.arc(0, 0, 1, 0, Math.PI * 2);
         ctx.fill();
       } else if (particle.kind === "sweet") {
         ctx.translate(particle.x, particle.y);
@@ -753,7 +759,11 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
     // A dark vignette, which closes in as Jack's flame burns down.
     const flameBucket = Math.round(flameShown * 25);
     const vKey = `${String(width)}x${String(height)}:${String(flameBucket)}`;
-    if (vignetteCache === null || vignetteCache.key !== vKey) {
+    if (
+      vignetteCache === null ||
+      vignetteCache.ctx !== ctx ||
+      vignetteCache.key !== vKey
+    ) {
       const dark = ctx.createRadialGradient(
         g.cx,
         g.groundY - g.jackSize,
@@ -767,7 +777,7 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
         1,
         `rgba(0, 0, 0, ${String(0.35 + (1 - flameBucket / 25) * 0.35)})`,
       );
-      vignetteCache = { key: vKey, gradient: dark };
+      vignetteCache = { ctx, key: vKey, gradient: dark };
     }
     ctx.fillStyle = vignetteCache.gradient;
     ctx.fillRect(-20, -20, width + 40, height + 40);
@@ -799,15 +809,18 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
   }
 
   const painting = canPaint(doc);
+  const isDocumentHidden = (): boolean =>
+    doc.hidden || doc.visibilityState === "hidden";
   let covered = false;
   let frameRequested = false;
+  let seenInFrame = false;
   const requestFrame = (): void => {
     if (
       painting &&
       view !== null &&
       !covered &&
       !frameRequested &&
-      doc.visibilityState !== "hidden"
+      !isDocumentHidden()
     ) {
       frameRequested = true;
       view.requestAnimationFrame(frame);
@@ -815,12 +828,22 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
   };
   function frame(nowMs: number): void {
     frameRequested = false;
-    if (covered || doc.visibilityState === "hidden") {
+    if (covered || isDocumentHidden()) {
       lastFrameMs = null;
       return;
     }
-    let keepGoing = true;
-    if (element.isConnected && resize()) {
+    if (!element.isConnected) {
+      if (seenInFrame) {
+        lastFrameMs = null;
+        return;
+      }
+      seenInFrame = true;
+      requestFrame();
+      return;
+    }
+    seenInFrame = true;
+    let keepGoing = false;
+    if (resize()) {
       const ctx = canvas.getContext("2d");
       if (ctx !== null) {
         keepGoing = paintFrame(ctx, nowMs);
@@ -834,7 +857,7 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
   }
   if (painting && view !== null) {
     doc.addEventListener("visibilitychange", () => {
-      if (doc.visibilityState === "hidden") {
+      if (isDocumentHidden()) {
         lastFrameMs = null;
       } else {
         requestFrame();
@@ -900,6 +923,9 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
       // Keep the last frame at its painted size as the result fades over it.
       picture.style.width = covered ? `${String(width)}px` : "";
       picture.style.height = covered ? `${String(height)}px` : "";
+      if (covered) {
+        lastFrameMs = null;
+      }
       requestFrame();
     },
     setFrontDoor(next) {
@@ -955,6 +981,7 @@ export function buildRoomScene(doc: Document, words: SceneWords): RoomScene {
         flameTarget = 1;
         comboShown = -1;
         scoreShown = null;
+        requestFrame();
         return;
       }
       hud.hidden = false;
