@@ -58,7 +58,7 @@ export function createScreenView(options: {
 }): ScreenView {
   const { doc, view, page, result, caption } = options;
   const { scene, shelf } = page;
-  const sheets: Readonly<Partial<Record<SheetName, Sheet>>> = {
+  const sheets: Readonly<Record<SheetName, Sheet>> = {
     frontDoor: page.frontDoor,
     headphoneCheck: page.headphoneCheck,
     rules: page.rules,
@@ -553,7 +553,7 @@ export function createScreenView(options: {
         focusKey = key;
         if (!first) {
           if (screen.sheet !== null) {
-            focus(sheets[screen.sheet]?.heading ?? page.root);
+            focus(sheets[screen.sheet].heading);
           } else if (screen.restLine !== null) {
             focus(page.restButton);
           } else {
