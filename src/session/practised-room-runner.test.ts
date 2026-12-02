@@ -318,7 +318,7 @@ describe("practiceLevelsDb", () => {
 });
 
 describe("createPractisedRoomsRunner (one-room, the roll call)", () => {
-  it("practises the rooms in the order given, each on the left and then the right, and then starts the counting", async () => {
+  it("practises the rooms in the order given, alternating left and right, and then starts the counting", async () => {
     const shell = await calibratedShell();
     const run = practiceOn(shell, [
       member(corridor),
@@ -348,26 +348,20 @@ describe("createPractisedRoomsRunner (one-room, the roll call)", () => {
     expect(run.plays).toHaveLength(1);
     run.advance(1);
     expect(run.plays).toHaveLength(2);
-    run.hearAll("catch", "catch", "catch", "catch");
+    run.hear("catch");
     expect(run.counting.calls).toEqual([]);
     expect(run.runner.practice().phase).toBe("practice");
     run.hear("catch");
 
     expect(run.asked()).toEqual([
       ["corridor", "left", practiceStartLevelDb],
-      ["corridor", "right", practiceStartLevelDb],
-      ["stairs", "left", practiceStartLevelDb],
       ["stairs", "right", practiceStartLevelDb],
       ["attic", "left", practiceStartLevelDb],
-      ["attic", "right", practiceStartLevelDb],
     ]);
     expect(run.events).toEqual([
       "corridor:left:caught",
-      "corridor:right:caught",
-      "stairs:left:caught",
       "stairs:right:caught",
       "attic:left:caught",
-      "attic:right:caught",
       "countingStarted",
     ]);
     expect(run.counting.calls).toEqual(["start"]);
@@ -393,11 +387,8 @@ describe("createPractisedRoomsRunner (one-room, the roll call)", () => {
       ]),
     ).toEqual([
       [1, 0, 1, 1, 1, "left", "scored"],
-      [2, 0, 1, 1, 2, "right", "scored"],
-      [3, 1, 1, 1, 1, "left", "scored"],
-      [4, 1, 1, 1, 2, "right", "scored"],
-      [5, 2, 1, 1, 1, "left", "scored"],
-      [6, 2, 1, 1, 2, "right", "scored"],
+      [2, 1, 1, 1, 1, "right", "scored"],
+      [3, 2, 1, 1, 1, "left", "scored"],
     ]);
     // Nothing of practice reaches the trials of the log.
     expect(log.trials).toEqual([]);
@@ -411,30 +402,24 @@ describe("createPractisedRoomsRunner (one-room, the roll call)", () => {
       member(attic, practiceStartLevelDb - upwardStepDb),
     ]);
     run.runner.start();
-    run.hearAll("miss", "catch", "catch");
-    run.hearAll("otherSide", "catch", "catch");
-    run.hearAll("catch", "miss", "catch");
+    run.hearAll("miss", "catch");
+    run.hearAll("otherSide", "catch");
+    run.hearAll("miss", "catch");
     expect(run.asked()).toEqual([
       ["corridor", "left", practiceStartLevelDb],
       ["corridor", "left", louderDb],
-      ["corridor", "right", practiceStartLevelDb],
-      ["stairs", "left", practiceStartLevelDb],
-      ["stairs", "left", practiceStartLevelDb],
+      ["stairs", "right", practiceStartLevelDb],
       ["stairs", "right", practiceStartLevelDb],
       ["attic", "left", practiceStartLevelDb - upwardStepDb],
-      ["attic", "right", practiceStartLevelDb - upwardStepDb],
-      ["attic", "right", practiceStartLevelDb - upwardStepDb],
+      ["attic", "left", practiceStartLevelDb - upwardStepDb],
     ]);
     expect(run.events).toEqual([
       "corridor:left:missed",
       "corridor:left:caught",
-      "corridor:right:caught",
-      "stairs:left:wrongSide",
-      "stairs:left:caught",
+      "stairs:right:wrongSide",
       "stairs:right:caught",
+      "attic:left:missed",
       "attic:left:caught",
-      "attic:right:missed",
-      "attic:right:caught",
       "countingStarted",
     ]);
     // A practice sound's number is counted within its own room.
@@ -448,13 +433,10 @@ describe("createPractisedRoomsRunner (one-room, the roll call)", () => {
     ).toEqual([
       [0, 1],
       [0, 2],
-      [0, 3],
       [1, 1],
       [1, 2],
-      [1, 3],
       [2, 1],
       [2, 2],
-      [2, 3],
     ]);
   });
 
@@ -466,15 +448,14 @@ describe("createPractisedRoomsRunner (one-room, the roll call)", () => {
       member(attic),
     ]);
     run.runner.start();
-    // Murmur: the right is never caught. Squeak: the left is never caught.
-    run.hearAll("catch", "miss", "miss");
-    expect(run.notHeard).toEqual([]);
-    run.hearAll("catch", "catch");
-    run.hearAll("miss", "otherSide");
-    expect(run.notHeard).toEqual([]);
+    // Murmur (left) is caught. Scritch (right) and Squeak (left) are never caught.
     run.hear("catch");
+    expect(run.notHeard).toEqual([]);
+    run.hearAll("miss", "miss");
+    expect(run.notHeard).toEqual([]);
+    run.hearAll("miss", "otherSide");
     const missed = [
-      { room: corridor, ear: "right" },
+      { room: stairs, ear: "right" },
       { room: attic, ear: "left" },
     ];
     expect(run.notHeard).toEqual([missed]);
@@ -498,7 +479,7 @@ describe("createPractisedRoomsRunner (one-room, the roll call)", () => {
     expect(run.runner.state()).toBe("waitingGap");
     expect(run.runner.practice()).toMatchObject({
       phase: "practice",
-      practising: corridor,
+      practising: stairs,
       notHeardEars: [],
       notHeard: [],
     });
@@ -506,12 +487,12 @@ describe("createPractisedRoomsRunner (one-room, the roll call)", () => {
     expect(run.runner.practice().practising).toEqual(attic);
     run.hear("catch");
     expect(run.asked().slice(playedInRoundOne)).toEqual([
-      ["corridor", "right", practiceStartLevelDb],
+      ["stairs", "right", practiceStartLevelDb],
       ["attic", "left", practiceStartLevelDb],
     ]);
     expect(run.notHeard).toHaveLength(1);
     expect(run.events.slice(-3)).toEqual([
-      "corridor:right:caught",
+      "stairs:right:caught",
       "attic:left:caught",
       "countingStarted",
     ]);
@@ -523,7 +504,7 @@ describe("createPractisedRoomsRunner (one-room, the roll call)", () => {
         .practice?.trials.filter((trial) => trial.round === 2)
         .map((trial) => [trial.roomIndex, trial.practiceNumber, trial.ear]),
     ).toEqual([
-      [0, 1, "right"],
+      [1, 1, "right"],
       [2, 1, "left"],
     ]);
   });
@@ -534,9 +515,9 @@ describe("createPractisedRoomsRunner (one-room, the roll call)", () => {
     run.runner.start();
     // Going on does nothing while a round is under way.
     run.runner.goOn();
-    run.hearAll("miss", "miss", "catch");
+    run.hearAll("miss", "miss");
     run.runner.goOn();
-    run.hearAll("catch", "miss", "miss");
+    run.hearAll("miss", "miss");
     expect(run.notHeard).toEqual([
       [
         { room: corridor, ear: "left" },
@@ -567,17 +548,22 @@ describe("createPractisedRoomsRunner (one-room, the roll call)", () => {
 
   it("names both sides once when two rooms miss on the same side", async () => {
     const shell = await calibratedShell();
-    const run = practiceOn(shell, [member(corridor), member(stairs)]);
+    const run = practiceOn(shell, [
+      member(corridor),
+      member(stairs),
+      member(attic),
+    ]);
     run.runner.start();
-    run.hearAll("miss", "miss", "catch");
-    run.hearAll("miss", "miss", "miss", "miss");
+    run.hearAll("miss", "miss");
+    run.hearAll("miss", "miss");
+    run.hearAll("miss", "miss");
     expect(run.runner.practice()).toMatchObject({
       phase: "notHeard",
       notHeardEars: ["left", "right"],
       notHeard: [
         { room: corridor, ear: "left" },
-        { room: stairs, ear: "left" },
         { room: stairs, ear: "right" },
+        { room: attic, ear: "left" },
       ],
     });
   });
@@ -606,15 +592,13 @@ describe("createPractisedRoomsRunner (one-room, the roll call)", () => {
       practising: corridor,
     });
     run.hear("catch");
-    // The corridor's other side is next, and no side is given while its sound waits.
+    // The next room is named as soon as the last one's sound is decided, and no side is given while its sound waits.
+    expect(run.runner.practice().practising).toEqual(stairs);
     expect(run.runner.practice()).toMatchObject({
       soundPlaying: false,
       soundEar: null,
-      practising: corridor,
+      practising: stairs,
     });
-    run.hear("catch");
-    // The next room is named as soon as the last one's sound is decided.
-    expect(run.runner.practice().practising).toEqual(stairs);
     expect(run.runner.waitingTrack()).toEqual({ room: stairs, attempt: 1 });
     run.advance(practiceGapMs);
     const state = run.runner.practice();
@@ -626,7 +610,7 @@ describe("createPractisedRoomsRunner (one-room, the roll call)", () => {
       "soundEar",
       "soundPlaying",
     ]);
-    expect(state).toMatchObject({ soundPlaying: true, soundEar: "left" });
+    expect(state).toMatchObject({ soundPlaying: true, soundEar: "right" });
     run.hear("catch");
     expect(run.runner.practice()).toMatchObject({
       soundPlaying: false,
@@ -642,7 +626,7 @@ describe("createPractisedRoomsRunner (one-room, the roll call)", () => {
     run.runner.start();
     run.advance(500);
     run.runner.answer("left");
-    run.hearAll("catch", "catch");
+    run.hear("catch");
     run.advance(500);
     run.runner.answer("right");
     const log = run.log();
@@ -663,12 +647,12 @@ describe("createPractisedRoomsRunner (one-room, the roll call)", () => {
     const shell = await calibratedShell();
     const run = practiceOn(shell, [member(corridor), member(stairs)]);
     run.runner.start();
-    run.hearAll("catch", "catch", "miss");
-    // The stairs' left sound, one step louder, is playing when the visit pauses.
+    run.hearAll("catch", "miss");
+    // The stairs' right sound, one step louder, is playing when the visit pauses.
     const interrupted = run.awaitSound();
     expect(interrupted).toMatchObject({
       roomIndex: stairs.roomIndex,
-      ear: "left",
+      ear: "right",
       levelDb: louderDb,
       trialNumber: 2,
     });
@@ -687,11 +671,10 @@ describe("createPractisedRoomsRunner (one-room, the roll call)", () => {
     const again = run.hear("catch");
     expect(again).toMatchObject({
       roomIndex: stairs.roomIndex,
-      ear: "left",
+      ear: "right",
       levelDb: louderDb,
       trialNumber: 2,
     });
-    run.hear("catch");
     expect(run.events[run.events.length - 1]).toBe("countingStarted");
     expect(
       run
@@ -701,10 +684,9 @@ describe("createPractisedRoomsRunner (one-room, the roll call)", () => {
         )
         .map((trial) => [trial.practiceNumber, trial.ear, trial.status]),
     ).toEqual([
-      [1, "left", "scored"],
-      [2, "left", "discarded"],
-      [2, "left", "scored"],
-      [3, "right", "scored"],
+      [1, "right", "scored"],
+      [2, "right", "discarded"],
+      [2, "right", "scored"],
     ]);
   });
 
@@ -712,18 +694,17 @@ describe("createPractisedRoomsRunner (one-room, the roll call)", () => {
     const shell = await calibratedShell();
     const run = practiceOn(shell, [member(corridor), member(stairs)]);
     run.runner.start();
-    run.hearAll("catch", "catch");
+    run.hear("catch");
     run.advance(practiceGapMs - 100);
     run.runner.pause();
     run.advance(60_000);
-    expect(run.plays).toHaveLength(2);
+    expect(run.plays).toHaveLength(1);
     run.runner.resume();
     run.advance(practiceGapMs - 1);
-    expect(run.plays).toHaveLength(2);
+    expect(run.plays).toHaveLength(1);
     run.advance(1);
-    expect(run.asked()[2]).toEqual(["stairs", "left", practiceStartLevelDb]);
+    expect(run.asked()[1]).toEqual(["stairs", "right", practiceStartLevelDb]);
     expect(run.log().practice?.trials.map((trial) => trial.status)).toEqual([
-      "scored",
       "scored",
     ]);
   });
@@ -735,16 +716,16 @@ describe("createPractisedRoomsRunner (one-room, the roll call)", () => {
       refusals,
     });
     run.runner.start();
-    run.hearAll("catch", "catch");
+    run.hear("catch");
     refusals.count = 1;
     run.advance(practiceGapMs);
-    expect(run.presented).toHaveLength(2);
+    expect(run.presented).toHaveLength(1);
     expect(run.runner.state()).toBe("waitingGap");
     run.advance(practiceGapMs);
-    expect(run.presented).toHaveLength(3);
-    expect(run.asked().slice(2)).toEqual([
-      ["stairs", "left", practiceStartLevelDb],
-      ["stairs", "left", practiceStartLevelDb],
+    expect(run.presented).toHaveLength(2);
+    expect(run.asked().slice(1)).toEqual([
+      ["stairs", "right", practiceStartLevelDb],
+      ["stairs", "right", practiceStartLevelDb],
     ]);
     expect(
       run
@@ -780,7 +761,7 @@ describe("createPractisedRoomsRunner (one-room, the roll call)", () => {
     const shell = await calibratedShell();
     const run = practiceOn(shell, [member(corridor), member(stairs)]);
     run.runner.start();
-    run.hearAll("catch", "catch", "catch", "catch");
+    run.hearAll("catch", "catch");
     expect(run.counting.calls).toEqual(["start"]);
     expect(run.runner.state()).toBe("waitingGap");
     expect(run.runner.waitingTrack()).toBe(run.counting.track);
@@ -825,7 +806,7 @@ describe("createPractisedRoomsRunner (one-room, the roll call)", () => {
       log.practice?.trials.map((trial) => [trial.roomIndex, trial.status]),
     ).toEqual([
       [corridor.roomIndex, "scored"],
-      [corridor.roomIndex, "discarded"],
+      [stairs.roomIndex, "discarded"],
     ]);
     expect(log.practice?.ignoredAnswers).toEqual([]);
   });

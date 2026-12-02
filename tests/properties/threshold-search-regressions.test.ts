@@ -26,14 +26,18 @@ import { measureListenerSet } from "./checks/measure-listener-set";
 
 /**
  * The settings every case was found with, written out (audible-start design.md, D35, "The cap"):
- * the cap was 15 dB above the anchor then, and the search started at −25 dB with the floor at −70
- * dB. The cases keep testing what they record, whatever the shipped settings become.
+ * the cap was 15 dB above the anchor then, the search started at −25 dB with the floor at −70 dB,
+ * and the no-sound share was 15–25% (probability 0.2). The cases keep testing what they record,
+ * whatever the shipped settings become.
  */
 const foundWithSettings = Object.freeze({
   ...hearingMethodConfig,
   startingLevelDb: -25,
   capRelativeToAnchorDb: 15,
   floorDb: -70,
+  noSoundTrialShareMinFraction: 0.15,
+  noSoundTrialShareMaxFraction: 0.25,
+  noSoundTrialProbabilityFraction: 0.2,
 });
 
 /** CP2's condition for one parameter set: at least 93 percent of 800 ears Accurate or Flagged. */

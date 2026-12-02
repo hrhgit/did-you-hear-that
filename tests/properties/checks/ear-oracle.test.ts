@@ -10,13 +10,15 @@ import type {
 import { replayEar, replayRoom, type OracleEnding } from "./ear-oracle";
 
 /**
- * The shipped settings with the starting level these examples were written for, 25 dB below the
- * anchor. The shipped start moved to 10 dB below on 2026-11-16 (audible-start, light plan); the
- * engine's rules do not depend on where it starts, and its examples keep their levels.
+ * The shipped settings with the starting level and no-sound share range these examples were written
+ * for (25 dB below the anchor, 15–25% no-sound share). The engine's rules do not depend on those
+ * defaults, and its worked examples keep their levels and trial counts.
  */
 const hearingMethodConfig = Object.freeze({
   ...shippedHearingMethodConfig,
   startingLevelDb: -25,
+  noSoundTrialShareMinFraction: 0.15,
+  noSoundTrialShareMaxFraction: 0.25,
 });
 
 const settings = hearingMethodConfig;

@@ -37,7 +37,7 @@ Acceptance criteria use EARS notation.
 
 ## R2 Easy turns keep the room winnable
 
-1. WHEN two of the last three counted sound turns of the room run were not caught, THE room SHALL make the next turn an Easy_Turn, unless an Easy_Turn came within the last `easyTurnSpacingCount` turns, or Easy_Turns already make up `easyTurnShareMax` of the turns so far.
+1. WHEN three of the last four counted sound turns of the room run were not caught, THE room SHALL make the next turn an Easy_Turn, unless an Easy_Turn came within the last `easyTurnSpacingCount` turns, or Easy_Turns already make up `easyTurnShareMax` of the turns so far.
 2. THE Easy_Turn SHALL use a creature other than the one whose trial waits, where the run has another, so that it does not warn of the next counted sound. Its ear is drawn from a source of its own, not from the turn source of one-room D5.
 3. THE Easy_Turn SHALL play `easyAboveCaughtDb` above where that creature was last caught on that ear, or at the starting level where it has not been caught, within the room's cap and floor.
 4. THE Easy_Turn SHALL be cued and scored on the beat like any turn. A catch counts in the combo and the points. No search hears of it.

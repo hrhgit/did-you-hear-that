@@ -15,7 +15,7 @@ The four possible observations are a timely correct side, a late correct side, a
 
 ## Practice
 
-Each room run begins with practice, a round to learn how to answer. In the one room this is the roll call: every pitch of the run in turn plays its own sound to one ear at a time, the left and then the right, and the visitor names the side, as in the search. When sides were left unheard, the visitor is told once for the whole round. Practice has no no-sound trials and counts for nothing. Written in on 2026-11-16 in a lighter form than `.kiro/specs/audible-start/design.md` drew; the differences are listed at the top of that spec's `tasks.md`.
+Each room run begins with practice, a round to learn how to answer. In the one room this is the roll call: every pitch of the run in turn plays its own sound once, alternating left and right (`left`, `right`, `left`, `right`, `left`), and the visitor names the side, as in the search; a single-room run plays left and then right. When sides were left unheard, the visitor is told once for the whole round. Practice has no no-sound trials and counts for nothing. Written in on 2026-11-16 in a lighter form than `.kiro/specs/audible-start/design.md` drew; the differences are listed at the top of that spec's `tasks.md`.
 
 - Each ear's practice begins at the anchor, or at the room's top where that is lower. After a practice sound the visitor does not catch on its side, the next one for that ear is one upward step louder, up to the room's top.
 - An ear's practice ends at its first catch, or unheard after 2 practice sounds. When an ear ended unheard, the visitor is told what to check and may hear that ear's practice again or go on.
@@ -50,7 +50,7 @@ The rooms are played as a rhythm game (decided by the owner on 2026-11-18, repla
 ### Timing offset and easy turns (headphone-traits, 2026-11-25)
 
 - **Timing offset.** Wireless headphones play late, and the browser's reported latency misses most of it. One tracker per visit estimates the extra delay from loud catches (at −20 dB and up) against the roll call's catches, and moves the offset at most 40 ms at a time, from 0 to 300 ms. The offset lengthens the window, shifts the cue later and is taken off the answer time before grading, so a late pair grades as fairly as a quick one. Each scored turn logs the offset it was judged with.
-- **Easy turns.** When two of the last three counted sounds were missed, the next turn may be an easy one: another creature's sound, on the beat, 15 dB above its last catch on that ear. It counts for the rhythm, never for a search, comes at least three turns apart and makes at most a quarter of the turns, so the visitor is not left for long among sounds they cannot hear.
+- **Easy turns.** When three of the last four counted sounds were missed, the next turn may be an easy one: another creature's sound, on the beat, 15 dB above its last catch on that ear. It counts for the rhythm, never for a search, comes at least five turns apart and makes at most 15% of the turns, so the visitor is not left for long among sounds they cannot hear.
 
 ## When a search cannot finish honestly
 
@@ -60,6 +60,10 @@ A search must always end within the trial limit and within the room's time limit
 - **better than floor**: show the level actually caught at the lower limit of this visit. The adaptive search confirms a clear catch at that level on another turn. Older visits use their recorded lower limit.
 - **worse than cap**: the visitor did not catch the loudest sound the product is allowed to play. Report that plainly and no number
 - **unreliable**: the trial limit or the room's time limit was reached, or responses were inconsistent, or the false alarm rate was too high
+
+The joint search (`joint-v1`, the shipped one) does not end unreliable for the trial limit, the room's time limit or an unconfirmed side (decided by the owner on 2026-12-01, with the counting held to 3 minutes: the result need not be exact, only plausible). A side still open then ends with its best estimate: the listening field's centre, kept between the loudest miss below its quietest catch (or the floor) and that catch (or, with no catch, between its loudest miss and the cap). A side whose misses reach the cap with no catch ends worse than cap. A false alarm rate above the limit still marks the side unreliable.
+
+When both sides of a pitch end with a level, the joint search draws them toward each other, keeping half of their difference (`jointListeningConfig.sideDifferenceKeptFraction`), and holds each side inside the levels its own answers allow (decided by the owner on 2026-12-01, so that the two sides do not look far apart by chance). A difference the answers insist on is kept, though smaller than measured; one that noise alone made shrinks. In simulation, a visitor with equal ears showed a difference of 10 dB or more at 25 % of pitches before and 10 % after; a true 20 dB difference is now shown at about 10 dB at the median.
 
 An estimate is only presented as a threshold in the first state.
 
@@ -97,12 +101,12 @@ Every number below lives in `src/config` and is expected to change after listeni
 | Loudest first probe | 10 dB below the anchor, or the playable floor if higher |
 | Loudest allowed level | 5 dB above the anchor. Lowered from 15 dB on 2026-11-16: the anchor is now a comfortable music volume, likely louder than rubbed hands, and the lower cap keeps the loudest sound no louder at the ear than before |
 | Quietest playable level | Public preset: −40 dB relative to the reference. Matched calibrations: the higher of −70 dB and the level giving an RMS of −84 dB relative to full scale. |
-| Response window after a sound starts | 1.8 s. Shortened from 2.0 s on 2026-11-16 by the owner after playing: a room took too long |
-| Gap between trials | random, 0.8 to 1.6 s. Shortened from 1.5 to 4.0 s on 2026-11-16 and from 1.0 to 2.5 s on 2026-11-17, both times after the project owner played and found the visit too long and too quiet |
-| Share of no-sound trials | 15 to 25 percent |
+| Response window after a sound starts | 1.6 s. Shortened from 1.8 s to compress playtime while staying above the longest sound |
+| Gap between trials | random, 0.6 to 1.1 s. Shortened from 0.8 to 1.6 s to compress playtime |
+| Share of no-sound trials | 10 to 20 percent (search probability 14 percent) |
 | False alarm rate that marks a visit unreliable, applied to each room | above 30 percent |
 | False alarm rate over a whole visit that marks the visit unreliable | above 20 percent |
 | Trial limit per ear per room | 20 |
-| Time limit of the counting in the room | 5 minutes from the start of counting. Practice, rests and pauses are excluded. At the limit the room closes immediately, discards any unfinished trial, and marks each search still open as unreliable with the trial limit's reason. The result opens automatically |
+| Time limit of the counting in the room | 3 minutes from the start of counting. Practice, rests and pauses are excluded. At the limit the room closes immediately, discards any unfinished trial, and ends each search still open: the joint search with its best estimate (owner, 2026-12-01), the older searches as unreliable with the trial limit's reason. The result opens automatically |
 | Left and right difference that triggers the swapped repeat | 15 dB |
 | Rooms | 500 Hz, 1 kHz, 2 kHz, 4 kHz, 8 kHz (one visit only; the shorter visit of three rooms was dropped on 2026-11-20) |

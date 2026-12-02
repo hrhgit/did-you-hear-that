@@ -17,6 +17,8 @@ export interface JointProbe {
 }
 export interface JointEarSearch extends EarSearch {
   offer(): JointProbe;
+  /** The threshold levels this side's own answers allow. Has no effect. */
+  evidenceRange(): { readonly lowerDb: number; readonly upperDb: number };
   recordAt(
     levelDb: number,
     outcome: SoundOutcome,
@@ -163,12 +165,52 @@ export function createJointEarSearch(
       highDb: round(Math.max(highDb, thresholdDb)),
     });
   }
+  // The owner, 2026-12-01: the counting is held to 3 minutes and a side still open when time or
+  // its trial limit runs out gets the field's best guess instead of "not settled". The guess is
+  // kept inside what this side's own answers allow: no quieter than a miss below its quietest
+  // catch, no louder than that catch; with no catch, louder than every miss.
+  /** The levels this side's own answers allow for its threshold (see `estimateWhereStopped`). */
+  function evidenceRange(): { lowerDb: number; upperDb: number } {
+    let lower = timingCheckLower ?? floorDb;
+    let upper = capDb;
+    if (Number.isFinite(quietest)) {
+      upper = Number.isFinite(quietestClear)
+        ? Math.min(capDb, quietestClear + model.estimateAboveClearMaxDb)
+        : quietest;
+      const missed = missesBelow();
+      if (missed.length)
+        lower = Math.max(lower, ...missed.map((t) => t.levelDb));
+    } else if (Number.isFinite(loudestFailure)) {
+      lower = Math.min(capDb, loudestFailure + 1);
+    }
+    return { lowerDb: Math.min(lower, upper), upperDb: upper };
+  }
+  function estimateWhereStopped() {
+    const { centreDb, lowDb, highDb } = field.distribution(index);
+    const round = (x: number) => Math.round(10 * x) / 10;
+    if (!Number.isFinite(quietest) && loudestFailure >= capDb) {
+      finish({ kind: "worseThanCap" });
+      return;
+    }
+    const { lowerDb: lower, upperDb: upper } = evidenceRange();
+    const thresholdDb = round(Math.max(lower, Math.min(upper, centreDb)));
+    if (thresholdDb <= floorDb && Number.isFinite(quietest)) {
+      finish({ kind: "betterThanFloor" });
+      return;
+    }
+    finish({
+      kind: "found",
+      thresholdDb,
+      lowDb: round(Math.max(floorDb, Math.min(lowDb, thresholdDb))),
+      highDb: round(Math.min(capDb, Math.max(highDb, thresholdDb))),
+    });
+  }
   // Repeated slow catches can locate detection while leaving timely direction
   // unresolved. Probe louder until this side supplies a timely upper bound.
   function checkTimingFrom(lower: number) {
     timingCheckLower = lower;
     if (quietestClear - lower <= step) finishEstimate(lower);
-    else if (lower >= capDb) finish({ kind: "unconfirmed" });
+    else if (lower >= capDb) estimateWhereStopped();
   }
   function addBracketCatch(levelDb: number, clear: boolean) {
     bracketCatches.push({ levelDb, clear });
@@ -238,7 +280,7 @@ export function createJointEarSearch(
       );
     } else {
       // Other positions must never inherit evidence from a misplayed sound.
-      finish({ kind: "unconfirmed" });
+      estimateWhereStopped();
       return;
     }
     if (outcome === "caught") {
@@ -304,11 +346,12 @@ export function createJointEarSearch(
       }
     }
     if (!ending && trials.length >= settings.trialLimitPerEarPerRoomCount)
-      finish({ kind: "trialLimit" });
+      estimateWhereStopped();
   }
   return {
     ear,
     offer,
+    evidenceRange,
     recordAt,
     record(outcome, grade, evidence) {
       recordAt(offer().levelDb, outcome, grade, evidence);
@@ -320,7 +363,7 @@ export function createJointEarSearch(
     isSearching: () => !ending,
     ending: () => ending,
     cutOff() {
-      if (!ending) finish({ kind: "trialLimit" });
+      if (!ending) estimateWhereStopped();
     },
     remainingPresentationsLowerBound: () => (ending ? 0 : 1),
     presentations: () => [...trials],

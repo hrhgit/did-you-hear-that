@@ -13,3 +13,4 @@ test-results/
 
 # Visit logs the dev server writes (vite.config.ts)
 logs/
+worklog/.index/

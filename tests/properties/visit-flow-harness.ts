@@ -1,3 +1,4 @@
+import type { HearingSearchMethod } from "../../src/engine/search-types";
 import { createManualTimer } from "../../src/config/manual-timer";
 import type { ManualTimer } from "../../src/config/manual-timer";
 import type { RandomSource } from "../../src/config/seeded-random";
@@ -176,6 +177,8 @@ export interface VisitHarnessOptions {
    * goes before both.
    */
   readonly music?: "fixture" | "reject";
+  /** The search the flow runs. `staircase`, the default, is what the earlier properties describe. */
+  readonly searchMethod?: HearingSearchMethod;
 }
 
 /** One way the rooms of a visit run in a property. */
@@ -403,7 +406,7 @@ export function createVisitHarness(options: VisitHarnessOptions): VisitHarness {
           onTrialPresented,
           roomsTogetherMaxCount,
           roomTimeLimitMs,
-          searchMethod: "staircase",
+          searchMethod: options.searchMethod ?? "staircase",
           adjustableCalibration: true,
         }
       : {
@@ -413,7 +416,7 @@ export function createVisitHarness(options: VisitHarnessOptions): VisitHarness {
           onTrialPresented,
           roomsTogetherMaxCount,
           roomTimeLimitMs,
-          searchMethod: "staircase",
+          searchMethod: options.searchMethod ?? "staircase",
           adjustableCalibration: true,
         },
   );
