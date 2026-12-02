@@ -216,6 +216,56 @@ export function paintYard(ctx: Ctx, width: number, height: number): void {
   }
 }
 
+const candyColours = [
+  "#ff4a7a",
+  "#4ad0ff",
+  "#ffd23a",
+  "#8cff6a",
+  "#c78aff",
+  "#ff8a3a",
+  "#ffffff",
+];
+
+interface NightGradients {
+  readonly pool: CanvasGradient;
+  readonly fog: CanvasGradient;
+  readonly aura: CanvasGradient;
+  readonly sweets: readonly CanvasGradient[];
+}
+
+const gradientCache = new WeakMap<Ctx, NightGradients>();
+
+/** Caches reusable unit/local gradients per 2D context so animated frames do not rebuild them. */
+function gradientsOf(ctx: Ctx): NightGradients {
+  const cached = gradientCache.get(ctx);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const pool = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  pool.addColorStop(0, "rgba(255, 150, 50, 0.28)");
+  pool.addColorStop(1, "rgba(255, 150, 50, 0)");
+
+  const fog = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  fog.addColorStop(0, "rgba(170, 150, 200, 0.14)");
+  fog.addColorStop(1, "rgba(170, 150, 200, 0)");
+
+  const aura = ctx.createRadialGradient(0, -42, 10, 0, -42, 120);
+  aura.addColorStop(0, "rgba(255, 150, 40, 0.45)");
+  aura.addColorStop(1, "rgba(255, 120, 30, 0)");
+
+  const sweets = candyColours.map((colour) => {
+    const shine = ctx.createRadialGradient(-0.3, -0.3, 0, 0, 0, 1);
+    shine.addColorStop(0, "#ffffff");
+    shine.addColorStop(0.3, colour);
+    shine.addColorStop(1, "rgba(0, 0, 0, 0.35)");
+    return shine;
+  });
+
+  const built = { pool, fog, aura, sweets };
+  gradientCache.set(ctx, built);
+  return built;
+}
+
 /** Banks of fog that drift across the foot of the yard, and light from Jack on the ground. */
 export function paintFog(
   ctx: Ctx,
@@ -225,35 +275,30 @@ export function paintFog(
   glow: number,
 ): void {
   const groundY = height * groundFraction;
-  const pool = ctx.createRadialGradient(
-    width / 2,
-    groundY,
-    0,
-    width / 2,
-    groundY,
-    width * 0.3,
-  );
-  pool.addColorStop(0, `rgba(255, 150, 50, ${String(0.28 * glow)})`);
-  pool.addColorStop(1, "rgba(255, 150, 50, 0)");
-  ctx.fillStyle = pool;
+  const gradients = gradientsOf(ctx);
   // The whole circle of the light, so no edge of it shows as a line on the night.
   const poolR = width * 0.3;
-  ctx.fillRect(width / 2 - poolR, groundY - poolR, poolR * 2, poolR * 2);
+  const poolAlpha = Math.max(0, Math.min(1, glow));
+  if (poolAlpha > 0 && poolR > 0) {
+    ctx.save();
+    ctx.globalAlpha *= poolAlpha;
+    ctx.translate(width / 2, groundY);
+    ctx.scale(poolR, poolR);
+    ctx.fillStyle = gradients.pool;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
+  }
+  ctx.fillStyle = gradients.fog;
   for (let bank = 0; bank < 6; bank += 1) {
     const speed = 0.012 + bank * 0.004;
     const x = ((t * speed + bank * 0.21) % 1.4) * width * 1.2 - width * 0.3;
     const y = groundY - height * 0.02 + (bank % 3) * height * 0.04;
     const r = width * (0.16 + (bank % 2) * 0.06);
-    const fog = ctx.createRadialGradient(x, y, 0, x, y, r);
-    fog.addColorStop(0, "rgba(170, 150, 200, 0.14)");
-    fog.addColorStop(1, "rgba(170, 150, 200, 0)");
-    ctx.fillStyle = fog;
     ctx.save();
     ctx.translate(x, y);
-    ctx.scale(1, 0.32);
-    ctx.translate(-x, -y);
+    ctx.scale(r, r * 0.32);
     ctx.beginPath();
-    ctx.arc(x, y, r, 0, tau);
+    ctx.arc(0, 0, 1, 0, tau);
     ctx.fill();
     ctx.restore();
   }
@@ -274,19 +319,11 @@ export interface JackPose {
   readonly joy: number;
 }
 
-const candyColours = [
-  "#ff4a7a",
-  "#4ad0ff",
-  "#ffd23a",
-  "#8cff6a",
-  "#c78aff",
-  "#ff8a3a",
-  "#ffffff",
-];
-
 /** One wrapped sweet, about its middle. */
 export function paintSweet(ctx: Ctx, index: number, size: number): void {
-  const colour = candyColours[index % candyColours.length] ?? "#ff4a7a";
+  const colourIndex =
+    ((index % candyColours.length) + candyColours.length) % candyColours.length;
+  const colour = candyColours[colourIndex] ?? "#ff4a7a";
   ctx.fillStyle = colour;
   ctx.beginPath();
   ctx.moveTo(-size * 1.6, -size * 0.6);
@@ -298,21 +335,17 @@ export function paintSweet(ctx: Ctx, index: number, size: number): void {
   ctx.lineTo(size * 1.6, size * 0.6);
   ctx.closePath();
   ctx.fill();
-  const shine = ctx.createRadialGradient(
-    -size * 0.3,
-    -size * 0.3,
-    0,
-    0,
-    0,
-    size,
-  );
-  shine.addColorStop(0, "#ffffff");
-  shine.addColorStop(0.3, colour);
-  shine.addColorStop(1, "rgba(0, 0, 0, 0.35)");
-  ctx.fillStyle = shine;
-  ctx.beginPath();
-  ctx.arc(0, 0, size, 0, tau);
-  ctx.fill();
+  const shine =
+    gradientsOf(ctx).sweets[colourIndex] ?? gradientsOf(ctx).sweets[0];
+  if (shine !== undefined && size > 0) {
+    ctx.save();
+    ctx.scale(size, size);
+    ctx.fillStyle = shine;
+    ctx.beginPath();
+    ctx.arc(0, 0, 1, 0, tau);
+    ctx.fill();
+    ctx.restore();
+  }
 }
 
 /** Jack's body as code paints it, until the painted one has loaded. */
@@ -395,11 +428,13 @@ export function paintJack(ctx: Ctx, size: number, pose: JackPose): void {
   const light = Math.max(0, Math.min(1, flame)) * flicker;
 
   // His glow on the night.
-  const aura = ctx.createRadialGradient(0, -42, 10, 0, -42, 120);
-  aura.addColorStop(0, `rgba(255, 150, 40, ${String(0.45 * light)})`);
-  aura.addColorStop(1, "rgba(255, 120, 30, 0)");
-  ctx.fillStyle = aura;
-  ctx.fillRect(-120, -162, 240, 240);
+  if (light > 0) {
+    ctx.save();
+    ctx.globalAlpha *= Math.min(1, light);
+    ctx.fillStyle = gradientsOf(ctx).aura;
+    ctx.fillRect(-120, -162, 240, 240);
+    ctx.restore();
+  }
 
   // His body: the painted pumpkin once it has loaded; until then ribbed, lit from inside.
   const painted = jackBody();
