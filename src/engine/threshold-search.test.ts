@@ -128,7 +128,7 @@ describe("createThresholdSearch", () => {
           ear: "right",
           levelDb: -25,
           direction: "first",
-          gapBeforeMs: 800 + Math.floor(0.5 * 801),
+          gapBeforeMs: 600 + Math.floor(0.5 * 501),
         },
       });
       expect(random.calls).toBe(3);
@@ -174,20 +174,20 @@ describe("createThresholdSearch", () => {
   });
 
   describe("draw 1: the kind of a search trial", () => {
-    it("makes a no-sound trial for a draw below 0.2, then draws only the gap", () => {
-      const random = createStubRandom(0.9, [0.19999, 0.3]);
+    it("makes a no-sound trial for a draw below 0.14, then draws only the gap", () => {
+      const random = createStubRandom(0.9, [0.13999, 0.3]);
       const trial = trialOf(create(random).current());
       expect(trial).toEqual({
         kind: "noSound",
         trialNumber: 1,
         phase: "search",
-        gapBeforeMs: 800 + Math.floor(0.3 * 801),
+        gapBeforeMs: 600 + Math.floor(0.3 * 501),
       });
       expect(random.calls).toBe(2);
     });
 
-    it("makes a sound trial for a draw at 0.2", () => {
-      const random = createStubRandom(0.9, [0.2, 0.3, 0]);
+    it("makes a sound trial for a draw at 0.14", () => {
+      const random = createStubRandom(0.9, [0.14, 0.3, 0]);
       const trial = trialOf(create(random).current());
       expect(trial).toMatchObject({ kind: "sound", ear: "left" });
       expect(random.calls).toBe(3);
@@ -195,7 +195,7 @@ describe("createThresholdSearch", () => {
 
     it("makes no kind draw when the share maximum forbids a no-sound trial", () => {
       // The first trial is a no-sound trial. A second one before any sound would put 2 of the
-      // 6 trials of the shortest room at no sound, above 0.25.
+      // 6 trials of the shortest room at no sound, above 0.20.
       const random = createStubRandom(0.1);
       const search = create(random);
       expect(trialOf(search.current()).kind).toBe("noSound");
@@ -243,7 +243,7 @@ describe("createThresholdSearch", () => {
       expect(next).toMatchObject({
         kind: "sound",
         ear: "right",
-        gapBeforeMs: 800,
+        gapBeforeMs: 600,
       });
       expect(random.calls - callsBefore).toBe(2);
     });
@@ -252,38 +252,38 @@ describe("createThresholdSearch", () => {
   describe("draw 3: the gap", () => {
     it("gives the minimum gap for a draw of 0", () => {
       const random = createStubRandom(0.9, [0.5, 0.3, 0]);
-      expect(trialOf(create(random).current()).gapBeforeMs).toBe(800);
+      expect(trialOf(create(random).current()).gapBeforeMs).toBe(600);
     });
 
     it("gives the maximum gap for the largest possible draw", () => {
       const random = createStubRandom(0.9, [0.5, 0.3, largestDraw]);
-      expect(trialOf(create(random).current()).gapBeforeMs).toBe(1600);
+      expect(trialOf(create(random).current()).gapBeforeMs).toBe(1100);
     });
   });
 
   it("adds closing trials until the minimum share is reached when draws never make a no-sound trial", () => {
     // 0.9 makes every search trial a sound trial. Never answering ends each ear after 8, and
-    // 16 sound trials need 3 no-sound trials: 2 of 18 is below 0.15 and 3 of 19 is not.
+    // 16 sound trials need 2 no-sound trials: 1 of 17 is below 0.10 and 2 of 18 is not.
     const random = createStubRandom(0.9);
     const search = create(random);
     const steps = runRoom(search, neverAnswers);
     const trials = steps.slice(0, -1).map(trialOf);
-    expect(trials).toHaveLength(19);
+    expect(trials).toHaveLength(18);
     expect(trials.slice(0, 16).every((trial) => trial.kind === "sound")).toBe(
       true,
     );
     expect(trials.slice(16)).toEqual(
-      [17, 18, 19].map((trialNumber) => ({
+      [17, 18].map((trialNumber) => ({
         kind: "noSound",
         trialNumber,
         phase: "closing",
-        gapBeforeMs: 800 + Math.floor(0.9 * 801),
+        gapBeforeMs: 600 + Math.floor(0.9 * 501),
       })),
     );
     const finished = steps.at(-1);
     expect(finished?.kind).toBe("finished");
     if (finished?.kind === "finished") {
-      expect(finished.result.noSoundTrialCount).toBe(3);
+      expect(finished.result.noSoundTrialCount).toBe(2);
       expect(finished.result.left.state).toBe("worseThanCap");
       expect(finished.result.right.state).toBe("worseThanCap");
     }
@@ -297,7 +297,10 @@ describe("createThresholdSearch", () => {
      */
     function roomWithFalseAlarms(falseAlarms: number) {
       const random = createStubRandom(0.4);
-      const search = create(random);
+      const search = create(random, {
+        ...hearingMethodConfig,
+        noSoundTrialShareMaxFraction: 0.25,
+      });
       const responder = scriptedEars(
         { left: traceF, right: traceF },
         (noSoundIndex) => (noSoundIndex < falseAlarms ? "left" : "none"),

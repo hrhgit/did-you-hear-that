@@ -8,7 +8,7 @@ describe("visitFlowConfig", () => {
       visitFalseAlarmRateUnreliableAboveFraction: 0.2,
       refusedPlaysInARowMaxCount: 3,
       practiceStartLevelDb: 0,
-      practiceGapMs: 2000,
+      practiceGapMs: 850,
       practiceSoundsPerEarMaxCount: 2,
       roomsTogetherMaxCount: 5,
       reminderAfterQuietMs: 12000,
@@ -16,7 +16,7 @@ describe("visitFlowConfig", () => {
       chimeAboveCaughtDb: 30,
       chimeMaxLevelDb: -6,
       missLevelDb: -10,
-      roomTimeLimitMs: 300000,
+      roomTimeLimitMs: 180000,
     });
   });
 

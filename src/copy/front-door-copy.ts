@@ -9,7 +9,7 @@ export const frontDoorCopy = Object.freeze({
   choices: Object.freeze({
     full: Object.freeze({
       button: "Enter the house",
-      note: "Up to 5 min + setup",
+      note: "Up to 3 min + setup",
     }),
   }),
   privacyLine: "Nothing leaves this browser.",

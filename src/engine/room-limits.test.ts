@@ -3,13 +3,13 @@ import { hearingMethodConfig } from "../config/hearing-method-config";
 import { roomLimits } from "./room-limits";
 
 describe("roomLimits", () => {
-  it("gives 2, 4, 40, 13 and 53 for the shipped settings", () => {
+  it("gives 2, 4, 40, 10 and 50 for the shipped settings", () => {
     expect(roomLimits(hearingMethodConfig)).toEqual({
       minimumEarPresentationCount: 2,
       minimumRoomSoundTrialCount: 4,
       maximumRoomSoundTrialCount: 40,
-      maximumRoomNoSoundTrialCount: 13,
-      roomTrialLimitCount: 53,
+      maximumRoomNoSoundTrialCount: 10,
+      roomTrialLimitCount: 50,
     });
   });
 

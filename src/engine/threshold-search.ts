@@ -1,3 +1,5 @@
+import { jointListeningConfig } from "../config/joint-listening-config";
+import { pairSides } from "./pair-sides";
 import type { RandomSource } from "../config/seeded-random";
 import { createAdaptiveEarSearch } from "./adaptive-ear-search";
 import { createJointEarSearch, type JointProbe } from "./joint-ear-search";
@@ -129,9 +131,22 @@ export function createThresholdSearch(options: {
         method,
       });
     };
+    let left = earResult("left");
+    let right = earResult("right");
+    if (jointEars && left.state === "found" && right.state === "found") {
+      ({ left, right } = pairSides(
+        left,
+        right,
+        {
+          left: jointEars.left.evidenceRange(),
+          right: jointEars.right.evidenceRange(),
+        },
+        jointListeningConfig.sideDifferenceKeptFraction,
+      ));
+    }
     return Object.freeze({
-      left: earResult("left"),
-      right: earResult("right"),
+      left,
+      right,
       noSoundTrialCount,
       falseAlarmCount,
       falseAlarmRateFraction,

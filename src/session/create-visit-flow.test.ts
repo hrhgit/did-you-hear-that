@@ -3510,7 +3510,7 @@ describe('createVisitFlow: one room in which the creatures take turns (one-room 
     });
   });
 
-  it("calls the roll: each creature's sound on the left and then the right, with its own line for a catch, and then the counting begins for every one", async () => {
+  it("calls the roll: each creature's sound alternating left and right, with its own line for a catch, and then the counting begins for every one", async () => {
     const harness = createHarness(allTogether);
     await toRoom(harness);
     const whilePlaying: RoomSnapshot[] = [];
@@ -3523,6 +3523,7 @@ describe('createVisitFlow: one room in which the creatures take turns (one-room 
       },
       () => countingStarted(harness),
     );
+    const rollCallEar = (index: number) => (index % 2 === 0 ? "left" : "right");
     expect(
       practicePresented(harness).map(({ roomIndex, ear, levelDb }) => ({
         roomIndex,
@@ -3530,40 +3531,30 @@ describe('createVisitFlow: one room in which the creatures take turns (one-room 
         levelDb,
       })),
     ).toEqual(
-      rooms.flatMap((room) =>
-        (["left", "right"] as const).map((ear) => ({
-          roomIndex: room.roomIndex,
-          ear,
-          levelDb: practiceStartOf(harness, room),
-        })),
-      ),
+      rooms.map((room, index) => ({
+        roomIndex: room.roomIndex,
+        ear: rollCallEar(index),
+        levelDb: practiceStartOf(harness, room),
+      })),
     );
     expect(harness.plays.map(({ request }) => request)).toMatchObject(
-      rooms.flatMap((room) =>
-        (["left", "right"] as const).map((ear) => ({
-          soundId: room.roomId,
-          ear,
-          purpose: "practice",
-        })),
-      ),
+      rooms.map((room, index) => ({
+        soundId: room.roomId,
+        ear: rollCallEar(index),
+        purpose: "practice",
+      })),
     );
-    // Who makes the sound, and the side only while it plays: the screen while a creature's left
-    // sound plays differs from the screen while its right one does in that side and nothing else.
-    expect(whilePlaying).toHaveLength(2 * rooms.length);
+    // Who makes the sound, and the side only while it plays: the screen while a creature's sound
+    // plays shows its alternating ear and hides nothing else.
+    expect(whilePlaying).toHaveLength(rooms.length);
     rooms.forEach((room, index) => {
-      const duringLeft = whilePlaying[2 * index]!;
-      const duringRight = whilePlaying[2 * index + 1]!;
-      expect(duringLeft.practice).toMatchObject({
+      const during = whilePlaying[index]!;
+      expect(during.practice).toMatchObject({
         phase: "practice",
         soundPlaying: true,
-        soundEar: "left",
+        soundEar: rollCallEar(index),
         soundPlayingLine: practiceCopy.soundPlayingLine,
         practising: room,
-      });
-      expect(duringRight.practice).toMatchObject({ soundEar: "right" });
-      expect({ ...duringRight.practice, soundEar: null }).toEqual({
-        ...duringLeft.practice,
-        soundEar: null,
       });
     });
     // Every catch is a ripple that names its creature, in the past.
@@ -3574,14 +3565,11 @@ describe('createVisitFlow: one room in which the creatures take turns (one-room 
           : [],
       ),
     ).toEqual(
-      rooms.flatMap((room) => {
-        const said = {
-          room,
-          reaction: "ripple",
-          line: rollCallCaughtLine(room.roomId),
-        };
-        return [said, said];
-      }),
+      rooms.map((room) => ({
+        room,
+        reaction: "ripple",
+        line: rollCallCaughtLine(room.roomId),
+      })),
     );
     // Then the counting begins for every creature at once, before any trial.
     expect(harness.events.slice(-rooms.length)).toEqual(
@@ -3839,17 +3827,17 @@ describe('createVisitFlow: one room in which the creatures take turns (one-room 
     const levelsByRoom: Record<Ear, number[][]> = {
       left: [
         [-18, -23, -26, -28],
-        [-10, -15, -19, -23, -25, -27, -30, -30],
-        [-17, -22, -26, -28],
-        [-24, -28],
-        [-10, -15, -20, -23, -27, -30, -30],
+        [-10, -15, -19, -25, -27, -30, -30],
+        [-18, -23, -27, -30],
+        [-19, -24, -27, -30, -30],
+        [-10, -15, -20, -24, -26, -28],
       ],
       right: [
         [-18, -28, -22, -26, -28],
         [-10, -20, -25, -30],
-        [-17, -27, -30, -30],
-        [-15, -25, -30],
-        [-17, -27, -30, -30],
+        [-19, -28, -23, -28],
+        [-12, -22, -27, -30],
+        [-10, -20, -25, -30],
       ],
     };
     const catchesOf = (roomIndex: number, side: Ear) =>
@@ -3927,14 +3915,14 @@ describe('createVisitFlow: one room in which the creatures take turns (one-room 
       ).not.toThrow();
     });
 
-    it("opens the result automatically at the default five-minute limit with open searches marked unsettled", async () => {
+    it("opens the result automatically at the default three-minute limit with open searches marked unsettled", async () => {
       const harness = createHarness({
         ...allTogether,
         roomTimeLimitMs: undefined,
       });
       await toRoom(harness);
       playRoom(harness, stepListener(), () => countingStarted(harness));
-      const deadline = harness.timer.now() + 5 * 60 * 1000;
+      const deadline = harness.timer.now() + visitFlowConfig.roomTimeLimitMs;
       playRoom(
         harness,
         stepListener({ left: -24, right: -24 }),
@@ -4093,16 +4081,13 @@ describe('createVisitFlow: one room in which the creatures take turns (one-room 
         levelDb,
       })),
     ).toEqual([
-      ...rooms.slice(0, -1).flatMap((room) =>
-        (["left", "right"] as const).map((ear) => ({
-          roomIndex: room.roomIndex,
-          ear,
-          levelDb: practiceStartOf(harness, room),
-        })),
-      ),
+      ...rooms.slice(0, -1).map((room, index) => ({
+        roomIndex: room.roomIndex,
+        ear: index % 2 === 0 ? "left" : "right",
+        levelDb: practiceStartOf(harness, room),
+      })),
       { roomIndex: lastRoom.roomIndex, ear: "left", levelDb: startDb },
       { roomIndex: lastRoom.roomIndex, ear: "left", levelDb: louderDb },
-      { roomIndex: lastRoom.roomIndex, ear: "right", levelDb: startDb },
     ]);
     expect(roomSnapshot(harness).practice).toMatchObject({
       phase: "notHeard",
@@ -4162,13 +4147,16 @@ describe('createVisitFlow: one room in which the creatures take turns (one-room 
         practiceNumber,
       ]),
     ).toEqual([
-      ...rooms.slice(0, -1).flatMap((room) => [
-        [room.roomIndex, "left", 1, 1],
-        [room.roomIndex, "right", 1, 2],
-      ]),
+      ...rooms
+        .slice(0, -1)
+        .map((room, index) => [
+          room.roomIndex,
+          index % 2 === 0 ? "left" : "right",
+          1,
+          1,
+        ]),
       [lastRoom.roomIndex, "left", 1, 1],
       [lastRoom.roomIndex, "left", 1, 2],
-      [lastRoom.roomIndex, "right", 1, 3],
       [lastRoom.roomIndex, "left", 2, 1],
     ]);
     // A pause of the one room is logged against the first creature still about.
@@ -4480,9 +4468,9 @@ describe('createVisitFlow: one room in which the creatures take turns (one-room 
         .slice(practiceBefore)
         .map(({ roomIndex, ear }) => [roomIndex, ear]),
     ).toEqual(
-      others.flatMap((room) => [
-        [room.roomIndex, "left"],
-        [room.roomIndex, "right"],
+      others.map((room, index) => [
+        room.roomIndex,
+        index % 2 === 0 ? "left" : "right",
       ]),
     );
     const snapshot = harness.flow.snapshot() as ResultSnapshot;

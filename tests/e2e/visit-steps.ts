@@ -111,16 +111,22 @@ export interface RollCallTurn {
 }
 
 /**
- * Every turn of the roll call of these creatures, in its order: each one in visit order, its left
- * side and then its right (one-room design.md, "The roll call").
+ * Every turn of the roll call of these creatures, in its order: for multi-room runs, each creature
+ * in visit order alternating left and right; for a single room, left and then right.
  */
 export function rollCallTurns(
   roomIds: readonly GhostSoundId[],
 ): RollCallTurn[] {
-  return roomIds.flatMap((roomId) => [
-    { roomId, side: "left" as const },
-    { roomId, side: "right" as const },
-  ]);
+  if (roomIds.length <= 1) {
+    return roomIds.flatMap((roomId) => [
+      { roomId, side: "left" as const },
+      { roomId, side: "right" as const },
+    ]);
+  }
+  return roomIds.map((roomId, index) => ({
+    roomId,
+    side: index % 2 === 0 ? ("left" as const) : ("right" as const),
+  }));
 }
 
 /**

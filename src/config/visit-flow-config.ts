@@ -74,7 +74,7 @@ export const visitFlowConfig: VisitFlowConfig = deepFreeze({
   refusedPlaysInARowMaxCount: 3,
   // Light plan of 2026-11-16: the anchor, the comfortable level the visitor set.
   practiceStartLevelDb: 0,
-  practiceGapMs: 2000,
+  practiceGapMs: 850,
   // The anchor, then one step louder (+5 dB, the rise limit), then the not-heard notice.
   practiceSoundsPerEarMaxCount: 2,
   // One room for the whole visit: the five sounds of the full visit (one-room design.md, D1).
@@ -90,7 +90,6 @@ export const visitFlowConfig: VisitFlowConfig = deepFreeze({
   chimeMaxLevelDb: -6,
   missLevelDb: -10,
   // The owner, after playing on 2026-11-20: the game grows dull when it runs as long as the
-  // searches need, so its length is fixed instead of the work to be done. Five minutes to begin
-  // with; the owner may change it after more playing.
-  roomTimeLimitMs: 5 * 60 * 1000,
+  // searches need, so its length is fixed instead of the work to be done. Compressed to 3 minutes.
+  roomTimeLimitMs: 3 * 60 * 1000,
 });
