@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  calibrationCopy,
-  referenceVolumeCopy,
-} from "../../copy/calibration-copy";
+import { referenceVolumeCopy } from "../../copy/calibration-copy";
 import {
   oneRoomCopy,
   rollCallCopy,
@@ -214,68 +211,13 @@ describe("screenOfSnapshot", () => {
     expect(screen.chase).toBeNull();
   });
 
-  it("shows the stop control from the calibration on, with nobody in the room yet", () => {
+  it("shows the stop control and no sheet for a legacy calibration snapshot", () => {
     const screen = screenOfSnapshot(calibration);
+    expect(screen.sheet).toBeNull();
     expect(screen.stopShown).toBe(true);
+    expect(screen.answersShown).toBe(false);
     expect(screen.creatures).toEqual([]);
     expect(screen.featured).toBeNull();
-  });
-
-  it("offers only the start of calibration before the sound plays", () => {
-    const screen = screenOfSnapshot(calibration);
-    expect(screen.sheet).toBe("calibration");
-    expect(screen.calibration).toEqual({
-      heading: visitCopy.calibrationHeading,
-      introLines: [referenceVolumeCopy.openLine],
-      started: false,
-      canKeep: false,
-      statusLine: null,
-    });
-  });
-
-  it("shows the snapshot's heading and instruction", () => {
-    const screen = screenOfSnapshot({
-      ...calibration,
-      heading: calibrationCopy.hiss.heading,
-      introLines: [calibrationCopy.hiss.openLine, calibrationCopy.keysLine],
-      line: calibrationCopy.hiss.openLine,
-    });
-    expect(screen.calibration?.heading).toBe(calibrationCopy.hiss.heading);
-    expect(screen.calibration?.introLines).toEqual([
-      calibrationCopy.hiss.openLine,
-    ]);
-    expect(screen.calibration?.statusLine).toBeNull();
-  });
-
-  it("says the music is loading under the opening lines", () => {
-    const screen = screenOfSnapshot({
-      ...calibration,
-      calibrationSound: "loading",
-      introLines: [calibrationCopy.openLine],
-      line: calibrationCopy.loadingLine,
-    });
-    expect(screen.calibration?.statusLine).toBe(calibrationCopy.loadingLine);
-  });
-
-  it("allows confirmation once a reference setting has played", () => {
-    const playing = { ...calibration, playing: true };
-    expect(screenOfSnapshot(playing).calibration?.canKeep).toBe(false);
-    const heard = { ...playing, playedSettingDb: -23 };
-    expect(screenOfSnapshot(heard).calibration?.canKeep).toBe(true);
-  });
-
-  it("names a calibration after a device change differently", () => {
-    const screen = screenOfSnapshot({ ...calibration, again: true });
-    expect(screen.calibration?.heading).toBe(visitCopy.recalibrateHeading);
-  });
-
-  it("takes the heading from the snapshot when it gives one", () => {
-    const screen = screenOfSnapshot({
-      ...calibration,
-      again: true,
-      heading: calibrationCopy.againHeading,
-    });
-    expect(screen.calibration?.heading).toBe(calibrationCopy.againHeading);
   });
 
   it("lets the headphone check go on only when the flow says so", () => {
