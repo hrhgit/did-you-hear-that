@@ -16,4 +16,10 @@ export const jointListeningConfig = Object.freeze({
   silentPriorTurns: 8,
   silentPriorPressesPerSide: 0.2,
   comparableGainFraction: 0.93,
+  /**
+   * The share of a pitch's left-right difference kept when both sides end with a level (owner,
+   * 2026-12-01: keep the two sides from looking far apart by chance). Each side then stays within
+   * what its own answers allow, so a difference the answers insist on is kept.
+   */
+  sideDifferenceKeptFraction: 0.5,
 });

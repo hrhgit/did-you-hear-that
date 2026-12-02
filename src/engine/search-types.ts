@@ -127,7 +127,8 @@ export interface ThresholdSearch {
   earEstimate(ear: Ear): number | null;
   /**
    * Ends the room now, because the time for it is over: every ear still searching ends as
-   * `unreliable` with the reason `trialLimit`, the trial that waits is dropped and no closing
+   * `unreliable` with the reason `trialLimit` (the joint search ends it with its best estimate
+   * instead, owner 2026-12-01), the trial that waits is dropped and no closing
    * trial is made. Returns the result, which is also what `current()` gives from then on. Draws
    * nothing. Calling it on a room that has finished returns that result unchanged.
    */

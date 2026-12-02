@@ -71,7 +71,7 @@ export const rhythmConfig: RhythmConfig = Object.freeze({
   beatsPerBar: 4,
   beatLevelDb: -9,
   beatDuckDb: -15,
-  cueLeadBeats: 2,
+  cueLeadBeats: 1,
   presentAheadMs: 80,
   perfectWithinMs: 600,
   greatWithinMs: 1000,

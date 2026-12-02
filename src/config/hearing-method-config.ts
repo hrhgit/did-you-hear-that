@@ -88,19 +88,19 @@ export const hearingMethodConfig: HearingMethodConfig = deepFreeze({
   capRelativeToAnchorDb: 5,
   // "Quietest playable level | 70 dB below the anchor"
   floorDb: -70,
-  // "Response window after a sound starts | 1.8 s". Shortened from 2.0 s by the owner on 2026-11-16
-  // after playing, because a room took too long. Still longer than the longest ghost sound
-  responseWindowMs: 1800,
-  // "Gap between trials | random, 0.8 to 1.6 s" (lower limit). Was 1.5 to 4.0 s, then 1.0 to 2.5 s
-  // from 2026-11-16; shortened again by the owner on 2026-11-17 after playing (the game layer).
+  // "Response window after a sound starts | 1.6 s". Shortened from 1.8 s to compress playtime
+  // while staying longer than the longest ghost sound (1.4 s) and `ghostSoundMaxDurationMs` (1.5 s).
+  responseWindowMs: 1600,
+  // "Gap between trials | random, 0.6 to 1.1 s". Shortened from 0.8 to 1.6 s to compress playtime;
+  // still longer than the catch chime (450 ms) and miss puff (420 ms).
   // An answer cuts its sound short, so the next sound never finds the output busy
-  gapBetweenTrialsMinMs: 800,
-  // "Gap between trials | random, 0.8 to 1.6 s" (upper limit)
-  gapBetweenTrialsMaxMs: 1600,
-  // "Share of no-sound trials | 15 to 25 percent" (lower limit)
-  noSoundTrialShareMinFraction: 0.15,
-  // "Share of no-sound trials | 15 to 25 percent" (upper limit)
-  noSoundTrialShareMaxFraction: 0.25,
+  gapBetweenTrialsMinMs: 600,
+  // "Gap between trials | random, 0.6 to 1.1 s" (upper limit)
+  gapBetweenTrialsMaxMs: 1100,
+  // "Share of no-sound trials | 10 to 20 percent" (lower limit)
+  noSoundTrialShareMinFraction: 0.1,
+  // "Share of no-sound trials | 10 to 20 percent" (upper limit)
+  noSoundTrialShareMaxFraction: 0.2,
   // "False alarm rate that marks a visit unreliable | above 30 percent"
   falseAlarmRateUnreliableAboveFraction: 0.3,
   // "Trial limit per ear per room | 20"
@@ -111,8 +111,8 @@ export const hearingMethodConfig: HearingMethodConfig = deepFreeze({
     // "Rooms | 500 Hz, 1 kHz, 2 kHz, 4 kHz, 8 kHz"
     full: [500, 1000, 2000, 4000, 8000],
   },
-  // Not in the steering table. threshold-search design.md, D8: the middle of the no-sound share range
-  noSoundTrialProbabilityFraction: 0.2,
+  // Not in the steering table. Target no-sound share inside [0.10, 0.20]
+  noSoundTrialProbabilityFraction: 0.14,
   // Not in the steering table. threshold-search design.md, D1: at least 2 ascending catches at one level
   thresholdCatchesMinCount: 2,
   // Not in the steering table. threshold-search design.md, D1: catches are at least half of the ascending presentations

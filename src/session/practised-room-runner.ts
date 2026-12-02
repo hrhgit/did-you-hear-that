@@ -192,12 +192,13 @@ export function createPractisedRoomRunner(
 
 /**
  * Creates the runner of several room runs that begin with one practice between them (one-room
- * design.md, "The roll call"). The rooms are practised one after another in the order given, each
- * as `createPractisedRoomRunner` practises one: the left ear and then the right, at that room's
- * `practiceLevelsDb`. A round that leaves a room's side uncaught calls `notHeard` once, after the
- * last room: `resume` plays a new round for those rooms' sides, and `goOn` starts the counting
- * without them. A practice sound is logged with its own room and attempt; the round is counted
- * across the rooms, and the number of a practice sound within its room and round.
+ * design.md, "The roll call"). When practising multiple rooms together, each room is practised once
+ * in turn, alternating left and right (`left`, `right`, `left`, ...), at that room's
+ * `practiceLevelsDb`; a single-room run practises left and then right. A round that leaves a
+ * room's side uncaught calls `notHeard` once, after the last room: `resume` plays a new round for
+ * those rooms' sides, and `goOn` starts the counting without them. A practice sound is logged with
+ * its own room and attempt; the round is counted across the rooms, and the number of a practice
+ * sound within its room and round.
  *
  * Throws a `RangeError` for an empty list of rooms.
  */
@@ -216,9 +217,13 @@ export function createPractisedRoomsRunner(
       practiceLevelsDb(member.searchCapDb, settings),
     ]),
   );
-  const everyTurn: readonly Turn[] = rooms.flatMap((member) =>
-    practiceEars.map((ear) => ({ member, ear })),
-  );
+  const everyTurn: readonly Turn[] =
+    rooms.length > 1
+      ? rooms.map((member, index) => ({
+          member,
+          ear: practiceEars[index % practiceEars.length]!,
+        }))
+      : rooms.flatMap((member) => practiceEars.map((ear) => ({ member, ear })));
 
   type Phase =
     | "idle"
@@ -433,6 +438,9 @@ export function createPractisedRoomsRunner(
         : response === "none"
           ? "missed"
           : "wrongSide";
+    if (response !== "none") {
+      output.fadeOutSound();
+    }
     const entry = recorder.practiceScored(current.sound, {
       response,
       outcome,

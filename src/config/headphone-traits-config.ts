@@ -76,10 +76,10 @@ export const headphoneTraitsConfig: HeadphoneTraitsConfig = Object.freeze({
   longFromMs: 150,
   delayRoundingMs: 10,
 
-  easyTurnWindowCount: 3,
-  easyTurnMissesMinCount: 2,
-  easyTurnSpacingCount: 3,
-  easyTurnShareMax: 0.25,
+  easyTurnWindowCount: 4,
+  easyTurnMissesMinCount: 3,
+  easyTurnSpacingCount: 5,
+  easyTurnShareMax: 0.15,
   easyAboveCaughtDb: 15,
 
   cutWindowDb: 6,

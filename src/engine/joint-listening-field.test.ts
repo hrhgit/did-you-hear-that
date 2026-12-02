@@ -178,7 +178,13 @@ describe("joint listening", () => {
           expect(ending.thresholdDb).toBeLessThanOrEqual(-30);
         }
       } else {
-        expect(ending?.kind).toBe("unconfirmed");
+        // Only late catches up to the cap: the side ends with an estimate within its range
+        // (owner, 2026-12-01: a plausible level instead of "not settled").
+        expect(ending?.kind).toBe("found");
+        if (ending?.kind === "found") {
+          expect(ending.thresholdDb).toBeGreaterThanOrEqual(-40);
+          expect(ending.thresholdDb).toBeLessThanOrEqual(-30);
+        }
       }
     }
   });
@@ -189,6 +195,39 @@ describe("joint listening", () => {
     const ear = createJointEarSearch("left", hearingMethodConfig, field, 500);
     ear.recordAt(-30, "caught", "perfect", { playedLevelDb: -20 });
     expect(field.distribution(field.index(8000, "right"))).toEqual(before);
-    expect(ear.ending()?.kind).toBe("unconfirmed");
+    // The side ends with an estimate from what was observed before, never from the misplayed sound.
+    expect(ear.ending()?.kind).toBe("found");
+  });
+
+  it("gives an estimate within the side's own evidence when cut off", () => {
+    const field = fieldOf();
+    const ear = createJointEarSearch(
+      "left",
+      { ...hearingMethodConfig, floorDb: -60, capRelativeToAnchorDb: 0 },
+      field,
+      500,
+    );
+    ear.recordAt(-20, "caught", "perfect");
+    ear.recordAt(-40, "missed");
+    ear.cutOff();
+    const ending = ear.ending();
+    expect(ending?.kind).toBe("found");
+    if (ending?.kind === "found") {
+      expect(ending.thresholdDb).toBeGreaterThanOrEqual(-40);
+      expect(ending.thresholdDb).toBeLessThanOrEqual(-17.5);
+    }
+  });
+
+  it("ends a side that missed at its cap as worse than the cap when cut off", () => {
+    const field = fieldOf();
+    const ear = createJointEarSearch(
+      "left",
+      { ...hearingMethodConfig, floorDb: -60, capRelativeToAnchorDb: 0 },
+      field,
+      500,
+    );
+    ear.recordAt(0, "missed");
+    ear.cutOff();
+    expect(ear.ending()?.kind).toBe("worseThanCap");
   });
 });

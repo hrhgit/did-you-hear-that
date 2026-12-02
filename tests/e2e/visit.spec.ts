@@ -175,7 +175,7 @@ test.describe(`a visit at ${address}`, () => {
     await skip.click();
     await expect(roomPicture(page)).toBeVisible();
     const countdown = page.getByRole("timer", { name: roomCopy.timeLeftLabel });
-    await expect(countdown).toHaveText(/^([0-4]:[0-5]\d|5:00)$/);
+    await expect(countdown).toHaveText(/^([0-2]:[0-5]\d|3:00)$/);
     await expect(score(page)).toBeVisible();
     await expect(rollCallHeading(page)).toBeHidden();
     await expect(skip).toBeHidden();
@@ -189,7 +189,7 @@ test.describe(`a visit at ${address}`, () => {
     type ThemeTrace = { starts: boolean[]; stops: boolean[] };
     type ThemeTraceWindow = Window & { themeTrace: ThemeTrace };
     await page.addInitScript((roomTimeLimitMs) => {
-      // Let the real room finish in this test without waiting five minutes.
+      // Let the real room finish in this test without waiting three minutes.
       const browser: Window = window;
       const setTimeout = browser.setTimeout.bind(browser);
       browser.setTimeout = (handler, delay, ...args: unknown[]) =>
@@ -263,7 +263,7 @@ test.describe(`a visit at ${address}`, () => {
     }
     // Nothing of the roll call counts: nothing is scored yet.
     await expect(score(page)).toBeHidden();
-    await answerRollCall(page, rollCallTurns(creatures.slice(1)), isMobile);
+    await answerRollCall(page, rollCallTurns(creatures).slice(2), isMobile);
     await expect(score(page)).toBeVisible();
     await expect(rollCallHeading(page)).toBeHidden();
 
@@ -288,7 +288,7 @@ test.describe(`a visit at ${address}`, () => {
     const record = await openPage(page, address);
     await enterRoom(page);
 
-    // Every creature is answered on both sides, except the last one on its right side.
+    // Every creature is answered on its roll-call side, except the last one.
     const turns = rollCallTurns(creatures);
     await answerRollCall(page, turns.slice(0, -1), isMobile);
     await expectFeatured(page, lastCreature);

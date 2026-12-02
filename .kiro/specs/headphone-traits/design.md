@@ -66,7 +66,7 @@ The result runs the same estimate over the whole visit, without the slew, when t
 
 The adaptive search is built to end each ear at its first miss after a descent, so near the end of the counting most turns are sounds close to the edge, and with five creatures taking turns the visitor can meet a run of sounds they cannot hear. The easy turn breaks such a run.
 
-- The pacer watches the counted sound turns of the room run. When two of the last three were not caught, the next turn is an easy turn, unless one came within the last `easyTurnSpacingCount` (3) turns or easy turns already make `easyTurnShareMax` (0.25) of the turns so far.
+- The pacer watches the counted sound turns of the room run. When three of the last four were not caught, the next turn is an easy turn, unless one came within the last `easyTurnSpacingCount` (5) turns or easy turns already make `easyTurnShareMax` (0.15) of the turns so far.
 - It plays before the trial that waits, like the reminder of the game layer, and is logged as a reminder sound, so it counts for nothing and no search hears of it. It is put on the next off-beat and cued like every turn, so its cue says nothing that the cue of a counted turn does not.
 - Its creature is drawn among the other creatures of the run, so it does not warn that the waiting creature comes next. Its ear and its creature come from a source seeded from the turn seed, so the turn draw of one-room D5 is untouched.
 - It plays `easyAboveCaughtDb` (15 dB) above where that creature was last caught on that ear, or at the starting level, within that room's cap and floor.

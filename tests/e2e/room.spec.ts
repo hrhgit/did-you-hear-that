@@ -404,8 +404,8 @@ test.describe("the one room", () => {
     await expect(page.locator(".rhythm-combo")).toBeHidden();
     await expect(page.locator(".rhythm-flame")).toBeHidden();
 
-    // The same creature's sound in the other ear stands it on the other side, and the words of
-    // the page stay the same: they never name a side.
+    // The next creature's sound in the other ear stands it on the other side, and the roll call
+    // words stay the same: they never name a side.
     const firstScored = find(quick, "scored practice sound", practiceScored);
     const again = find(
       quick,
@@ -419,15 +419,31 @@ test.describe("the one room", () => {
       practiceScored,
       again,
     );
-    expect(practisingAt(quick, again)).toBe(first);
+    const second = rooms[1]!;
+    expect(practisingAt(quick, again)).toBe(second.roomId);
     expect(eventAt(quick, secondScored, "practiceSoundScored").trial.ear).toBe(
       otherSide(eventAt(quick, firstScored, "practiceSoundScored").trial.ear),
     );
-    const words = await page.locator(".visit-practice").innerText();
+    const headingWords = await page
+      .locator(".visit-practice-heading")
+      .innerText();
+    const lineWords = await page.locator(".visit-practice-lines").innerText();
+    const soundWords = await page.locator(".visit-practice-sound").innerText();
     await hand(page, quick.slice(again, again + 1));
     expect(roomAt(quick, again).practice?.soundEar).toBe(otherSide(ear));
-    await expectFeatured(page, first, otherSide(ear), true);
-    expect(await page.locator(".visit-practice").innerText()).toBe(words);
+    await expectFeatured(page, second.roomId, otherSide(ear), true);
+    expect(await page.locator(".visit-practice-heading").innerText()).toBe(
+      headingWords,
+    );
+    expect(await page.locator(".visit-practice-lines").innerText()).toBe(
+      lineWords,
+    );
+    expect(await page.locator(".visit-practice-sound").innerText()).toBe(
+      soundWords,
+    );
+    expect(await page.locator(".visit-practice").innerText()).not.toMatch(
+      /\b(left|right)\b/i,
+    );
 
     await expectNoHorizontalScroll(page);
     await expectNoSeriousAccessibilityProblem(page);
@@ -479,32 +495,14 @@ test.describe("the one room", () => {
     // The creature itself never goes to a side at the roll call.
     await expectDrawn(page, "none");
 
-    // It waits where it stands for its sound in the other ear, and says nothing meanwhile.
+    // Then the next creature takes its place in the centre and waits silently for its sound, while
+    // the one before goes back to about.
+    const next = visitRooms("full")[1]!.roomId;
     const waiting = nextRoom(quick, caughtAt);
-    expect(practisingAt(quick, waiting)).toBe(roomId);
+    expect(practisingAt(quick, waiting)).toBe(next);
     await steps.through(waiting);
-    await expectFeatured(page, roomId, "centre", false);
+    await expectFeatured(page, next, "centre", false);
     await expect(page.locator(".visit-practice-sound")).toBeHidden();
-    await expect(page.locator(".room-intro")).toHaveText(
-      creatureIntroLine(roomId),
-    );
-
-    // Then the next one takes its place, and the one before fades out of sight on the canvas.
-    const handOver = find(
-      quick,
-      "second creature at the roll call",
-      (moment) => {
-        const practice = roomOf(moment)?.practice;
-        const id = practice?.practising?.roomId;
-        return (
-          practice?.phase === "practice" && id !== undefined && id !== roomId
-        );
-      },
-      waiting,
-    );
-    const next = practisingAt(quick, handOver);
-    await steps.through(handOver);
-    await expectFeatured(page, next, "centre");
     await expect(page.locator(".room-intro")).toHaveText(
       creatureIntroLine(next),
     );
@@ -913,9 +911,12 @@ test.describe("the one room", () => {
     );
     await walk(page, unanswered).through(noticeAt);
 
-    // The notice names every creature, on either side, and says what each choice does.
+    // The notice names every creature on its missed roll-call side, and says what each choice does.
     const lines = rollCallNotHeardLines(
-      rooms.flatMap(({ roomId }) => sides.map((side) => ({ roomId, side }))),
+      rooms.map(({ roomId }, index) => ({
+        roomId,
+        side: sides[index % sides.length]!,
+      })),
     );
     expect(roomAt(unanswered, noticeAt).practice?.notHeardLines).toEqual(lines);
     const notice = page.locator(".visit-sheet-notice");
@@ -926,9 +927,11 @@ test.describe("the one room", () => {
     for (const line of lines) {
       await expect(notice.getByText(line, { exact: true })).toBeVisible();
     }
-    for (const { roomId } of rooms) {
-      expect(lines[0]).toContain(`${creatureCopy[roomId].name} on either side`);
-    }
+    rooms.forEach(({ roomId }, index) => {
+      expect(lines[0]).toContain(
+        `${creatureCopy[roomId].name} on your ${sides[index % sides.length]!}`,
+      );
+    });
     await expect(button(page, practiceCopy.tryAgainLabel)).toBeVisible();
     await expect(button(page, practiceCopy.goOnLabel)).toBeVisible();
 
